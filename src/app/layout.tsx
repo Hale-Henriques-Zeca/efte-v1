@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import Providers from "./providers";
+import { Providers } from "./providers";
 
 import "./globals.css";
 
@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "EFTE — EdenKingDom Financial Tools Empire",
+  title: "EFTE – EdenKingDom Financial Tools Empire",
   description: "O teu portal para a liberdade digital",
 };
 
@@ -28,14 +28,14 @@ export default function RootLayout({
 }) {
   return (
     <html lang="pt">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} antialiased overflow-x-hidden`}
+      >
         <Providers>
           <Header />
 
           {/* 🔑 Offset correto para header fixed */}
-          <main className="pt-20 md:pt-24">
-            {children}
-          </main>
+          <main className="pt-20 md:pt-24">{children}</main>
 
           <Footer />
         </Providers>

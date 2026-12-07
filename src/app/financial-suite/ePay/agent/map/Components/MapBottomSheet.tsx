@@ -1,49 +1,100 @@
 'use client';
 
 import React from 'react';
-import { CombinedMapMarker } from '../types';
+import Link from 'next/link';
+import { CombinedMapMarker, AgentLocation } from '../types';
+import { ArrowDownLeft, ArrowUpRight, Navigation, Phone, MapPin, X } from 'lucide-react';
 
 interface MapBottomSheetProps {
   isOpen: boolean;
   onClose: () => void;
-  marker: CombinedMapMarker | null;
+  selectedMarker: CombinedMapMarker | null;
+  markers?: CombinedMapMarker[];
+  onSelectMarker?: (marker: CombinedMapMarker) => void;
+  onStartNavigation?: (marker: CombinedMapMarker) => void;
 }
 
-export const MapBottomSheet: React.FC<MapBottomSheetProps> = ({ isOpen, onClose, marker }) => {
-  if (!isOpen || !marker) return null;
+export const MapBottomSheet: React.FC<MapBottomSheetProps> = ({
+  isOpen,
+  onClose,
+  selectedMarker,
+  onStartNavigation,
+}) => {
+  if (!isOpen || !selectedMarker) return null;
+
+  const isAgent = selectedMarker.type === 'AGENT';
+  const agentData = isAgent ? (selectedMarker.data as AgentLocation) : null;
+  const agentCode = agentData?.code || selectedMarker.title;
 
   return (
-    <div className="md:hidden fixed inset-x-0 bottom-16 z-30 p-4 transition-transform animate-in slide-in-from-bottom duration-300">
-      <div className="bg-slate-900/95 border border-slate-800 backdrop-blur-2xl rounded-3xl p-5 shadow-2xl relative space-y-3">
+    <div className="fixed inset-x-0 bottom-20 md:bottom-6 md:left-[26rem] md:right-auto md:w-[420px] z-30 p-4">
+      <div className="bg-slate-900/95 border border-slate-700/90 backdrop-blur-2xl rounded-3xl p-5 shadow-2xl relative space-y-4">
+        <div className="absolute top-0 left-6 right-6 h-1 rounded-b-full bg-gradient-to-r from-emerald-500 via-amber-400 to-red-500" />
+
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-slate-200"
+          className="absolute top-4 right-4 p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white"
         >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
+          <X className="w-4 h-4" />
         </button>
 
         <div className="flex items-center gap-2">
           <span className="px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 text-[10px] font-black border border-emerald-500/30 uppercase">
-            {marker.type}
+            {isAgent ? `ID: ${agentCode}` : selectedMarker.type}
           </span>
-          <span className="text-xs text-slate-400">📍 {marker.data.distanceKm} km distante</span>
+          <span className="text-xs font-bold text-amber-400">
+            📍 {selectedMarker.data.distanceKm} km de você
+          </span>
         </div>
 
-        <h3 className="text-lg font-bold text-slate-100">{marker.title}</h3>
-        <p className="text-xs text-slate-400 leading-relaxed">
-          {'address' in marker.data ? `${marker.data.address.street}, ${marker.data.address.city}` : ''}
-        </p>
-
-        <div className="pt-2 flex gap-2">
-          <button className="flex-1 py-3 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs uppercase tracking-wider hover:bg-emerald-400 transition-colors">
-            Ver Detalhes
-          </button>
-          <button className="px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold hover:bg-slate-700 transition-colors">
-            Navegar
-          </button>
+        <div>
+          <h3 className="text-lg font-black text-slate-100">{selectedMarker.title}</h3>
+          <p className="text-xs text-slate-400 flex items-center gap-1 mt-1">
+            <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <span>
+              {selectedMarker.data.address.street}, {selectedMarker.data.address.city}
+            </span>
+          </p>
+          {agentData?.contactPhone && (
+            <p className="text-xs text-slate-300 font-mono flex items-center gap-1 mt-1">
+              <Phone className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <span>{agentData.contactPhone}</span>
+            </p>
+          )}
         </div>
+
+        {/* Botão de Guia GPS Ao Vivo */}
+        {onStartNavigation && (
+          <button
+            type="button"
+            onClick={() => onStartNavigation(selectedMarker)}
+            className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-emerald-500/40 text-emerald-400 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+          >
+            <Navigation className="w-4 h-4" />
+            <span>Iniciar Guia GPS (Vire à Esquerda/Direita)</span>
+          </button>
+        )}
+
+        {/* Botões Diretos Cash-In & Cash-Out com ID Preenchido */}
+        {isAgent && (
+          <div className="grid grid-cols-2 gap-2.5 pt-1">
+            <Link
+              href={`/financial-suite/ePay/agent/deposit?agentId=${encodeURIComponent(agentCode)}`}
+              className="py-3 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 transition-all shadow-lg shadow-emerald-500/20"
+            >
+              <ArrowDownLeft className="w-4 h-4" />
+              <span>Cash-In (Depositar)</span>
+            </Link>
+
+            <Link
+              href={`/financial-suite/ePay/agent/withdraw?agentId=${encodeURIComponent(agentCode)}`}
+              className="py-3 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 transition-all shadow-lg shadow-amber-500/20"
+            >
+              <ArrowUpRight className="w-4 h-4" />
+              <span>Cash-Out (Levantar)</span>
+            </Link>
+          </div>
+        )}
       </div>
     </div>
   );

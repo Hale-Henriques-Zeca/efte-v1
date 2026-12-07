@@ -1,34 +1,45 @@
 "use client";
 
-import { WagmiProvider } from "wagmi";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { RainbowKitProvider } from "@rainbow-me/rainbowkit";
-import { wagmiConfig } from "@/lib/wagmi";
-import { TradingWalletProvider } from "@/contexts/TradingWalletContext";
-import { LanguageProvider } from "@/components/language/i18n/context/LanguageProvider";
-
+import { useState } from "react";
+import type { ReactNode } from "react";
 import "@rainbow-me/rainbowkit/styles.css";
+import { RainbowKitProvider, getDefaultConfig } from "@rainbow-me/rainbowkit";
+import { WagmiProvider, http, fallback } from "wagmi";
+import { bsc } from "wagmi/chains";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { LanguageProvider } from "@/components/language/i18n/context/LanguageProvider";
+import { TradingWalletProvider } from "@/contexts/TradingWalletContext";
 
-const queryClient = new QueryClient();
+const config = getDefaultConfig({
+  appName: "EFTE – EdenKingDom Financial Tools Empire",
+  projectId: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID ?? "",
+  chains: [bsc],
+  transports: {
+    [bsc.id]: fallback([
+      http("https://bsc-dataseed.binance.org"),
+      http("https://bsc-dataseed1.defibit.io"),
+      http("https://bsc-dataseed1.ninicoin.io"),
+      http("https://bsc-rpc.publicnode.com"),
+      http("https://1rpc.io/bnb"),
+    ]),
+  },
+  ssr: true,
+});
 
-export default function Providers({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export function Providers({ children }: { children: ReactNode }) {
+  const [queryClient] = useState(() => new QueryClient());
+
   return (
     <LanguageProvider>
-      <WagmiProvider config={wagmiConfig}>
+      <WagmiProvider config={config}>
         <QueryClientProvider client={queryClient}>
           <RainbowKitProvider>
-
-            <TradingWalletProvider>
-              {children}
-            </TradingWalletProvider>
-
+            <TradingWalletProvider>{children}</TradingWalletProvider>
           </RainbowKitProvider>
         </QueryClientProvider>
       </WagmiProvider>
     </LanguageProvider>
   );
 }
+
+export default Providers;

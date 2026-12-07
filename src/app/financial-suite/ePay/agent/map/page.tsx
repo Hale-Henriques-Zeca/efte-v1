@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   MapContainer,
   MapSidebar,
@@ -12,12 +12,14 @@ import {
   useCurrentLocation,
   useMapMarkers,
   useNearbyLocations,
+  useTurnByTurnRoute,
 } from './hooks';
-import { MapCategory } from './types';
+import { CombinedMapMarker } from './types';
 
 export default function MapPage() {
   const {
     viewport,
+    setViewport,
     selectedMarker,
     isBottomSheetOpen,
     setIsBottomSheetOpen,
@@ -30,9 +32,34 @@ export default function MapPage() {
     setFilters,
   } = useMap();
 
+  const [isNavigating, setIsNavigating] = useState(false);
+
   const currentLocation = useCurrentLocation();
   const { markers } = useMapMarkers(filters);
   const { nearbyMarkers } = useNearbyLocations(currentLocation.coordinates, markers);
+
+  const { route } = useTurnByTurnRoute(
+    currentLocation.coordinates,
+    selectedMarker?.coordinates || null,
+    isNavigating
+  );
+
+  const handleStartNavigation = (marker: CombinedMapMarker) => {
+    handleSelectMarker(marker);
+    setIsNavigating(true);
+    setIsBottomSheetOpen(false);
+  };
+
+  const handleRequestUserLocation = () => {
+    currentLocation.requestLocation();
+    if (currentLocation.coordinates) {
+      setViewport((prev) => ({
+        ...prev,
+        center: currentLocation.coordinates!,
+        zoom: 15,
+      }));
+    }
+  };
 
   const toggleOnlineFilter = () => {
     setFilters((prev) => ({ ...prev, onlyOnline: !prev.onlyOnline }));
@@ -48,12 +75,15 @@ export default function MapPage() {
 
   return (
     <div className="relative w-full h-[calc(100vh-4rem)] md:h-screen bg-slate-950 overflow-hidden flex flex-col md:flex-row">
-      {/* Sidebar Desktop */}
+      {/* Sidebar Desktop com Agentes Mais Próximos do Supabase */}
       <MapSidebar
         filters={filters}
         markers={nearbyMarkers}
         selectedMarker={selectedMarker}
-        onSelectMarker={handleSelectMarker}
+        onSelectMarker={(m) => {
+          setIsNavigating(false);
+          handleSelectMarker(m);
+        }}
         onChangeCategory={handleCategoryChange}
         onSearchChange={handleSearchChange}
         onToggleOnline={toggleOnlineFilter}
@@ -61,22 +91,28 @@ export default function MapPage() {
         onToggleCashOut={toggleCashOutFilter}
       />
 
-      {/* ÁREA PRINCIPAL DO MAPA */}
+      {/* ÁREA PRINCIPAL DO MAPA INTERATIVO LEAFLET */}
       <div className="relative flex-1 w-full h-full">
         <MapContainer
           viewport={viewport}
           markers={nearbyMarkers}
           userCoordinates={currentLocation.coordinates}
           selectedMarker={selectedMarker}
-          onSelectMarker={handleSelectMarker}
+          onSelectMarker={(m) => {
+            setIsNavigating(false);
+            handleSelectMarker(m);
+          }}
           onZoomIn={handleZoomIn}
           onZoomOut={handleZoomOut}
-          onRequestLocation={currentLocation.requestLocation}
+          onRequestLocation={handleRequestUserLocation}
           locationLoading={currentLocation.loading}
           hasLocationPermission={currentLocation.hasPermission}
+          activeRoute={route}
+          isNavigating={isNavigating}
+          onStopNavigation={() => setIsNavigating(false)}
         />
 
-        {/* Barra e Botões de Ação para Mobile */}
+        {/* Barra Mobile */}
         <MobileMapBar
           activeCategory={filters.category}
           onChangeCategory={handleCategoryChange}
@@ -85,13 +121,14 @@ export default function MapPage() {
         />
       </div>
 
-      {/* Modal / Sheet inferior para Mobile */}
+      {/* Card de Detalhes + Botões Cash-In / Cash-Out + Iniciar Guia GPS */}
       <MapBottomSheet
         isOpen={isBottomSheetOpen}
         onClose={() => setIsBottomSheetOpen(false)}
         selectedMarker={selectedMarker}
         markers={nearbyMarkers}
         onSelectMarker={handleSelectMarker}
+        onStartNavigation={handleStartNavigation}
       />
     </div>
   );

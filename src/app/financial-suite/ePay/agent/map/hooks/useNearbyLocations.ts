@@ -3,9 +3,8 @@
 import { useMemo } from 'react';
 import { MapCoordinates, CombinedMapMarker } from '../types';
 
-// Fórmula de Haversine para cálculo preciso de distância em KM entre coordenadas de GPS
-function calculateHaversineDistance(coords1: MapCoordinates, coords2: MapCoordinates): number {
-  const R = 6371; // Raio da Terra em KM
+export function calculateHaversineDistance(coords1: MapCoordinates, coords2: MapCoordinates): number {
+  const R = 6371;
   const dLat = ((coords2.latitude - coords1.latitude) * Math.PI) / 180;
   const dLon = ((coords2.longitude - coords1.longitude) * Math.PI) / 180;
 
@@ -17,7 +16,7 @@ function calculateHaversineDistance(coords1: MapCoordinates, coords2: MapCoordin
       Math.sin(dLon / 2);
 
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Math.round(R * c * 10) / 10; // Arredondado a 1 casa decimal
+  return Math.round(R * c * 10) / 10;
 }
 
 export function useNearbyLocations(
@@ -27,11 +26,18 @@ export function useNearbyLocations(
   const sortedNearby = useMemo(() => {
     if (!userCoordinates) return markers;
 
-    return [...markers].sort((a, b) => {
-      const distA = calculateHaversineDistance(userCoordinates, a.coordinates);
-      const distB = calculateHaversineDistance(userCoordinates, b.coordinates);
-      return distA - distB;
-    });
+    return markers
+      .map((marker) => {
+        const dist = calculateHaversineDistance(userCoordinates, marker.coordinates);
+        return {
+          ...marker,
+          data: {
+            ...marker.data,
+            distanceKm: dist,
+          },
+        };
+      })
+      .sort((a, b) => a.data.distanceKm - b.data.distanceKm);
   }, [userCoordinates, markers]);
 
   return {

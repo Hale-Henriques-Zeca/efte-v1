@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   CountrySelector,
   CurrencySelector,
@@ -8,33 +9,42 @@ import {
   PreviewCard,
   ReviewDialog,
 } from './Components';
+import { ResolvedEpayAgent } from './Components/AgentSelector';
 
 export default function WithdrawForm() {
+  const searchParams = useSearchParams();
   const [country, setCountry] = useState('MZ');
-  const [currency, setCurrency] = useState('eDollar'); // eDollar, eCoin, BNB
+  const [currency, setCurrency] = useState('eDollar');
   const [agentId, setAgentId] = useState('');
+  const [resolvedAgent, setResolvedAgent] = useState<ResolvedEpayAgent | null>(null);
   const [cryptoAmount, setCryptoAmount] = useState<number | ''>('');
   const [isOpenReview, setIsOpenReview] = useState(false);
 
-  // Taxa de câmbio estática (1 USD = 63 MT)
-  const RATE_USD_MT = 63;
+  useEffect(() => {
+    const paramId = searchParams?.get('agentId');
+    if (paramId) {
+      setAgentId(decodeURIComponent(paramId));
+    }
+  }, [searchParams]);
 
-  // No levantamento, o usuário insere a quantidade de Cripto/Token
+  const RATE_USD_MT = 63;
   const numericCrypto = Number(cryptoAmount) || 0;
-  const usdValue = numericCrypto; // Proporção 1:1 para eDollar (ajustar conforme cotação do eCoin/BNB)
+  const usdValue = numericCrypto;
   const localAmount = usdValue * RATE_USD_MT;
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-6">
-      {/* Seletores Topo */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <CountrySelector value={country} onChange={setCountry} />
         <CurrencySelector value={currency} onChange={setCurrency} />
       </div>
 
-      <AgentSelector value={agentId} onChange={setAgentId} />
+      <AgentSelector
+        value={agentId}
+        onChange={setAgentId}
+        onAgentResolved={setResolvedAgent}
+      />
 
-      {/* Input de Valor em Cripto/Token */}
       <div>
         <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
           Valor a Levantar ({currency})
@@ -51,7 +61,6 @@ export default function WithdrawForm() {
         </div>
       </div>
 
-      {/* Cartão de Previsualização Live (Cripto -> USD -> Moeda Local) */}
       <PreviewCard
         cryptoAmount={numericCrypto}
         usdAmount={usdValue}
@@ -59,23 +68,21 @@ export default function WithdrawForm() {
         cryptoSymbol={currency}
       />
 
-      {/* Botão de Submissão */}
       <button
-        disabled={!cryptoAmount || !agentId}
+        disabled={!cryptoAmount || !resolvedAgent}
         onClick={() => setIsOpenReview(true)}
         className="w-full py-4 bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-bold rounded-xl transition shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        Revisar Levantamento
+        {resolvedAgent ? 'Revisar Levantamento' : 'Selecione um Agente Válido'}
       </button>
 
-      {/* Modal de Confirmação */}
       <ReviewDialog
         isOpen={isOpenReview}
         onClose={() => setIsOpenReview(false)}
         data={{
           country,
           currency,
-          agentId,
+          agentId: resolvedAgent?.agent_id || agentId,
           cryptoAmount: numericCrypto,
           usdValue,
           localAmount,

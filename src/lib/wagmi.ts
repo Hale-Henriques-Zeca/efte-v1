@@ -1,25 +1,30 @@
-import { createConfig, http } from "wagmi";
-import { bsc, bscTestnet } from "wagmi/chains";
-import { injected, walletConnect } from "wagmi/connectors";
+import { http, fallback, createConfig } from "wagmi";
+import { bsc } from "wagmi/chains";
+import { walletConnect, injected } from "wagmi/connectors";
 
 export const wagmiConfig = createConfig({
-  chains: [bsc, bscTestnet], // ✅ AQUI ESTÁ A CHAVE
+  chains: [bsc],
   connectors: [
     injected(),
-
     walletConnect({
-      projectId: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID!,
+      projectId: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID ?? "",
       showQrModal: true,
       metadata: {
-        name: "EBC Exchange",
-        description: "Web3 Gateway Oficial da EBC",
-        url: "https://ebc.edenkingdom.org",
-        icons: ["https://ebc.edenkingdom.org/logo-ebc.png"],
+        name: "EFTE – EdenKingDom Financial Tools Empire",
+        description: "O teu portal para a liberdade digital",
+        url: "https://efte.edenkingdom.org",
+        icons: ["https://efte.edenkingdom.org/logo.png"],
       },
     }),
   ],
   transports: {
-    [bsc.id]: http(),
-    [bscTestnet.id]: http(),
+    [bsc.id]: fallback([
+      http("https://bsc-dataseed.binance.org"),
+      http("https://bsc-dataseed1.defibit.io"),
+      http("https://bsc-dataseed1.ninicoin.io"),
+      http("https://bsc-rpc.publicnode.com"),
+      http("https://1rpc.io/bnb"),
+    ]),
   },
+  ssr: true,
 });
