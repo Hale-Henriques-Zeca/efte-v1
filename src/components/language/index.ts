@@ -8,3 +8,5 @@ export * from "./i18n/hooks/useTranslation";
 export * from "./i18n/hooks/useLanguage";
 
 export * from "./i18n/services/TranslationService";
+
+export * from "./i18n/engine/TranslationEngine";
