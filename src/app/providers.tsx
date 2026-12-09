@@ -11,6 +11,17 @@ import { LanguageProvider } from "@/components/language/i18n/context/LanguagePro
 import { TradingWalletProvider } from "@/contexts/TradingWalletContext";
 import { DexWalletProvider } from "@/contexts/DexWalletContext";
 
+// Evita ReferenceError: indexedDB is not defined durante next build (SSR)
+if (typeof window === "undefined") {
+  (globalThis as Record<string, unknown>).indexedDB = {
+    open: () => ({
+      onupgradeneeded: null,
+      onsuccess: null,
+      onerror: null,
+    }),
+  };
+}
+
 const config = getDefaultConfig({
   appName: "EFTE – EdenKingDom Financial Tools Empire",
   projectId: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID ?? "",

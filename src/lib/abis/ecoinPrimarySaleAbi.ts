@@ -40,51 +40,57 @@ export const ecoinPrimarySaleAbi = [
     ],
     outputs: [],
   },
-
   {
-  type: "function",
-  name: "addEcoinLiquidity",
-  stateMutability: "nonpayable",
-  inputs: [{ name: "amount", type: "uint256" }],
-  outputs: [],
-},
-{
-  type: "function",
-  name: "addStableLiquidity",
-  stateMutability: "nonpayable",
-  inputs: [{ name: "amount", type: "uint256" }],
-  outputs: [],
-},
-{
-  type: "function",
-  name: "pause",
-  stateMutability: "nonpayable",
-  inputs: [],
-  outputs: [],
-},
-{
-  type: "function",
-  name: "unpause",
-  stateMutability: "nonpayable",
-  inputs: [],
-  outputs: [],
-},
-{
-  type: "function",
-  name: "setMaxTradePercent",
-  stateMutability: "nonpayable",
-  inputs: [{ name: "_percent", type: "uint256" }],
-  outputs: [],
-},
-
+    type: "function",
+    name: "addEcoinLiquidity",
+    stateMutability: "nonpayable",
+    inputs: [{ name: "amount", type: "uint256" }],
+    outputs: [],
+  },
   {
-  "inputs": [
-    { "internalType": "address", "name": "spender", "type": "address" },
-    { "internalType": "uint256", "name": "allowance", "type": "uint256" },
-    { "internalType": "uint256", "name": "needed", "type": "uint256" }
-  ],
-  "name": "ERC20InsufficientAllowance",
-  "type": "error"
-},
-
+    type: "function",
+    name: "addStableLiquidity",
+    stateMutability: "nonpayable",
+    inputs: [{ name: "amount", type: "uint256" }],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "pause",
+    stateMutability: "nonpayable",
+    inputs: [],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "unpause",
+    stateMutability: "nonpayable",
+    inputs: [],
+    outputs: [],
+  },
+  {
+    type: "function",
+    name: "setMaxTradePercent",
+    stateMutability: "nonpayable",
+    inputs: [{ name: "_percent", type: "uint256" }],
+    outputs: [],
+  },
+  {
+    type: "event",
+    name: "Bought",
+    inputs: [
+      { name: "buyer", type: "address", indexed: true },
+      { name: "amount", type: "uint256", indexed: false },
+      { name: "price", type: "uint256", indexed: false },
+    ],
+  },
+  {
+    inputs: [
+      { internalType: "address", name: "spender", type: "address" },
+      { internalType: "uint256", name: "allowance", type: "uint256" },
+      { internalType: "uint256", name: "needed", type: "uint256" },
+    ],
+    name: "ERC20InsufficientAllowance",
+    type: "error",
+  },
 ] as const;
