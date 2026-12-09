@@ -56,7 +56,7 @@ export default function Footer() {
             <a href="https://x.com/CoinE28810" target="_blank"><FaTwitter /></a>
             <a href="https://discord.com" target="_blank"><FaDiscord /></a>
             <a href="https://t.me/ecoin2025" target="_blank"><FaTelegram /></a>
-            <a href="https://chat.whatsapp.com/G1F6USX5NrrLKikm7yiXXQ" target="_blank"><FaWhatsapp /></a>
+            <a href="https://chat.whatsapp.com/G9FtXJ0h222AHMSlyZexP6" target="_blank"><FaWhatsapp /></a>
           </div>
         </motion.div>
 
@@ -131,7 +131,7 @@ export default function Footer() {
                 <a href="https://t.me/EKDCorp" target="_blank" rel="noopener noreferrer">
                             <FaTelegram className="text-[#D4AF37] transition" />
                           </a>
-                <a href="https://chat.whatsapp.com/G1F6USX5NrrLKikm7yiXXQ" target="_blank" rel="noopener noreferrer">
+                <a href="https://chat.whatsapp.com/G9FtXJ0h222AHMSlyZexP6" target="_blank" rel="noopener noreferrer">
                   <FaWhatsapp className="text-[#D4AF37] transition" /> 
                 </a> 
                 <a href="https://discord.com/users/1443996675638300834" target="_blank" rel="noopener noreferrer">

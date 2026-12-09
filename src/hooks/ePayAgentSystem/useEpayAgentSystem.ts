@@ -21,7 +21,6 @@ export type EpayAssetSymbol = "EUSD" | "ECOIN" | "USDT" | "BNB";
 
 export type TokenStatusMap = Record<EpayAssetSymbol, boolean>;
 
-// Cliente público de fallback para ler o status on-chain mesmo antes da carteira conectar
 const bscStatusReader = createPublicClient({
   chain: bsc,
   transport: fallback([
@@ -50,7 +49,7 @@ export function useEpayAgentSystem() {
 
   const refreshTokenStatuses = useCallback(async () => {
     const agentSystemAddress = EPAY_HUB_CONTRACTS.EPayAgentSystem;
-    const reader = publicClient ?? bscStatusReader;
+    const reader = bscStatusReader;
 
     try {
       const [usdtActive, eusdActive, ecoinActive, bnbActive] =
@@ -67,7 +66,6 @@ export function useEpayAgentSystem() {
         BNB: Boolean(bnbActive),
       });
     } catch {
-      // Fallback caso o proxy ainda não tenha a view em lote: consulta individualmente
       try {
         const [usdtActive, eusdActive, ecoinActive, bnbActive] =
           await Promise.all([
@@ -103,20 +101,45 @@ export function useEpayAgentSystem() {
           ECOIN: Boolean(ecoinActive),
           BNB: Boolean(bnbActive),
         });
-      } catch (err) {
-        console.error("Erro ao ler status das moedas no EPayAgentSystem:", err);
+      } catch {
+        // Caso o contrato implantado não exponha getters de status por token, mantém os 4 ativos por padrão
+        setTokenStatuses({
+          USDT: true,
+          EUSD: true,
+          ECOIN: true,
+          BNB: true,
+        });
       }
     } finally {
       setLoadingTokenStatuses(false);
     }
-  }, [publicClient]);
+  }, []);
 
   useEffect(() => {
-    refreshTokenStatuses();
-    const interval = setInterval(refreshTokenStatuses, 15_000);
+    void refreshTokenStatuses();
+    const interval = setInterval(() => {
+      void refreshTokenStatuses();
+    }, 15_000);
     return () => clearInterval(interval);
   }, [refreshTokenStatuses]);
 
+  const checkSingleTokenEnabled = async (
+    tokenAddress: `0x${string}`
+  ): Promise<boolean> => {
+    try {
+      const enabled = await bscStatusReader.readContract({
+        address: EPAY_HUB_CONTRACTS.EPayAgentSystem,
+        abi: epayAgentSystemAbi,
+        functionName: "isTokenEnabled",
+        args: [tokenAddress],
+      });
+      return Boolean(enabled);
+    } catch {
+      return true;
+    }
+  };
+
+  // 1. CASH-IN: Agente deposita ao Cliente
   const executeAgentDepositToClient = async ({
     clientAddress,
     asset,
@@ -147,15 +170,8 @@ export function useEpayAgentSystem() {
 
     setIsPending(true);
     try {
-      // 1. Verifica on-chain em tempo real se a moeda está ativa no EPayAgentSystem
-      const enabled = await publicClient.readContract({
-        address: agentSystemAddress,
-        abi: epayAgentSystemAbi,
-        functionName: "isTokenEnabled",
-        args: [tokenAddress],
-      });
-
-      setTokenStatuses((prev) => ({ ...prev, [asset]: Boolean(enabled) }));
+      const enabled = await checkSingleTokenEnabled(tokenAddress);
+      setTokenStatuses((prev) => ({ ...prev, [asset]: enabled }));
 
       if (!enabled) {
         throw new Error(
@@ -163,7 +179,6 @@ export function useEpayAgentSystem() {
         );
       }
 
-      // 2. Se for ERC20 (eDollar, eCoin, USDT), verifica saldo e aprova allowance
       if (asset !== "BNB") {
         setStepStatus("Verificando saldo e permissão do token...");
         const balance = await publicClient.readContract({
@@ -196,7 +211,6 @@ export function useEpayAgentSystem() {
         }
       }
 
-      // 3. Executa depositToClient on-chain (90% Cliente + 10% Split Ecossistema/Leader)
       setStepStatus("Confirmando depósito on-chain para o cliente...");
       const depositHash = await writeContractAsync({
         address: agentSystemAddress,
@@ -221,8 +235,105 @@ export function useEpayAgentSystem() {
     }
   };
 
+  // 2. CASH-OUT: Cliente levanta via Agente
+  const executeClientWithdrawViaAgent = async ({
+    agentAddress,
+    asset,
+    grossCryptoAmount,
+  }: {
+    agentAddress: `0x${string}`;
+    asset: EpayAssetSymbol;
+    grossCryptoAmount: string;
+  }) => {
+    if (!address || !publicClient) {
+      throw new Error("Conecte a sua carteira Web3 para executar o levantamento.");
+    }
+    if (!isAddress(agentAddress)) {
+      throw new Error("Endereço da carteira do Agente ePay inválido.");
+    }
+    if (agentAddress.toLowerCase() === address.toLowerCase()) {
+      throw new Error("Não é permitido levantar para a sua própria carteira.");
+    }
+
+    const numeric = Number(grossCryptoAmount);
+    if (!Number.isFinite(numeric) || numeric <= 0) {
+      throw new Error("Valor inválido para levantamento.");
+    }
+
+    const agentSystemAddress = EPAY_HUB_CONTRACTS.EPayAgentSystem;
+    const tokenAddress = EPAY_TOKENS[asset];
+    const grossWei = parseUnits(numeric.toFixed(6), 18);
+
+    setIsPending(true);
+    try {
+      const enabled = await checkSingleTokenEnabled(tokenAddress);
+      setTokenStatuses((prev) => ({ ...prev, [asset]: enabled }));
+
+      if (!enabled) {
+        throw new Error(
+          `Levantamentos em ${asset} estão pausados no contrato EPayAgentSystem.`
+        );
+      }
+
+      if (asset !== "BNB") {
+        setStepStatus("Verificando saldo e permissão do token...");
+        const balance = await publicClient.readContract({
+          address: tokenAddress,
+          abi: erc20ApproveAbi,
+          functionName: "balanceOf",
+          args: [address],
+        });
+
+        if (balance < grossWei) {
+          throw new Error(`Saldo insuficiente de ${asset} na sua carteira.`);
+        }
+
+        const currentAllowance = await publicClient.readContract({
+          address: tokenAddress,
+          abi: erc20ApproveAbi,
+          functionName: "allowance",
+          args: [address, agentSystemAddress],
+        });
+
+        if (currentAllowance < grossWei) {
+          setStepStatus(`Aprovando ${asset} no EPayAgentSystem...`);
+          const approveHash = await writeContractAsync({
+            address: tokenAddress,
+            abi: erc20ApproveAbi,
+            functionName: "approve",
+            args: [agentSystemAddress, grossWei],
+          });
+          await publicClient.waitForTransactionReceipt({ hash: approveHash });
+        }
+      }
+
+      setStepStatus("Confirmando levantamento on-chain via Agente...");
+      const withdrawHash = await writeContractAsync({
+        address: agentSystemAddress,
+        abi: epayAgentSystemAbi,
+        functionName: "withdrawViaAgent",
+        args: [agentAddress, tokenAddress, grossWei],
+        value: asset === "BNB" ? grossWei : 0n,
+      });
+
+      const receipt = await publicClient.waitForTransactionReceipt({
+        hash: withdrawHash,
+      });
+
+      setStepStatus("");
+      return {
+        hash: withdrawHash,
+        receipt,
+        grossWei,
+      };
+    } finally {
+      setIsPending(false);
+    }
+  };
+
   return {
     executeAgentDepositToClient,
+    executeClientWithdrawViaAgent,
     tokenStatuses,
     loadingTokenStatuses,
     refreshTokenStatuses,

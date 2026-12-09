@@ -9,7 +9,7 @@ import {
   useWaitForTransactionReceipt,
   useDisconnect,
 } from "wagmi";
-import { CONTRACTS } from "@/lib/contracts";
+import { CONTRACTS } from "@/lib/contracts/contracts";
 import { erc20Abi } from "@/lib/abis/erc20Abi";
 import { BuyeCoinCorporateSwapAbi } from "@/lib/abis/BuyeCoinCorporateSwapAbi";
 import { useDexWallet } from "@/contexts/DexWalletContext";

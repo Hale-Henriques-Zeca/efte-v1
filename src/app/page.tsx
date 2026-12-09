@@ -7,7 +7,7 @@ import Button from "../components/ui/Button";
 import Section from "../components/ui/Section";
 import MarketOverview from "../components/market/MarketOverview";
 import LearnCarousel from "../components/learn/LearnCarousel";
-import FinancialSuite from "../app/financial-suite/page";
+import FinancialSuite from "../app/eFinancialSuite/page";
 import TradingMarketPage from "../app/trading-market/page";
 import DerivativesPage from "../app/derivatives/page";
 import BetMarketsPage from "../app/bet-markets/page";

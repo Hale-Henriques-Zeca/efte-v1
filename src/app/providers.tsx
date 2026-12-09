@@ -9,6 +9,7 @@ import { bsc } from "wagmi/chains";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { LanguageProvider } from "@/components/language/i18n/context/LanguageProvider";
 import { TradingWalletProvider } from "@/contexts/TradingWalletContext";
+import { DexWalletProvider } from "@/contexts/DexWalletContext";
 
 const config = getDefaultConfig({
   appName: "EFTE – EdenKingDom Financial Tools Empire",
@@ -34,7 +35,9 @@ export function Providers({ children }: { children: ReactNode }) {
       <WagmiProvider config={config}>
         <QueryClientProvider client={queryClient}>
           <RainbowKitProvider>
-            <TradingWalletProvider>{children}</TradingWalletProvider>
+            <TradingWalletProvider>
+              <DexWalletProvider>{children}</DexWalletProvider>
+            </TradingWalletProvider>
           </RainbowKitProvider>
         </QueryClientProvider>
       </WagmiProvider>

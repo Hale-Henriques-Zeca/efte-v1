@@ -53,7 +53,7 @@ export default function Header() {
         {/* DESKTOP NAV */}
         <div className="hidden md:flex items-center gap-8 text-sm font-medium text-[#1C2D5A]">
           <Link href="/">Home</Link>
-          <Link href="/financial-suite/ePay/agent">ePay Agent</Link>
+          <Link href="/eFinancialSuite/ePay/agent">ePay Agent</Link>
           <Link href="/eCoinCloudWallet">eCoin Wallet</Link>
           <Link href="/equipes">Team Leader</Link>
         </div>
@@ -83,7 +83,7 @@ export default function Header() {
               Home
             </Link>
 
-            <Link href="/financial-suite/ePay/agent" onClick={() => setOpen(false)}>
+            <Link href="/eFinancialSuite/ePay/agent" onClick={() => setOpen(false)}>
               ePay Agent
             </Link>
 
