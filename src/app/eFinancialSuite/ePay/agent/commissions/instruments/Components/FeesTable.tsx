@@ -6,9 +6,9 @@ export const FeesTable: React.FC = () => {
   const fees = [
     { operation: 'Depósito (Fiat/Crypto)', fee: '10%', desc: 'Taxa operacional global', color: 'text-amber-400' },
     { operation: 'Levantamento', fee: '10%', desc: 'Processamento On-Chain / Fiat', color: 'text-amber-400' },
-    { operation: 'Transferência entre Usuários', fee: '5%', desc: 'Transferência instantânea p2p', color: 'text-amber-400' },
+    { operation: 'Transferência entre Usuários', fee: '0.0001%', desc: 'Transferência instantânea p2p', color: 'text-amber-400' },
     { operation: 'Swap de Criptomoedas', fee: '1%', desc: 'Conversão interna eDollar / eCoin / BNB', color: 'text-emerald-400' },
-    { operation: 'Weekly Salary (Salário Semanal)', fee: '1%', desc: 'Benefício direto de membro na rede ePay agent', color: 'text-emerald-400 font-bold' },
+    { operation: 'Weekly Salary (Salário Semanal)', fee: '10%', desc: 'Benefício direto de membro na rede ePay agent', color: 'text-emerald-400 font-bold' },
   ];
 
   return (

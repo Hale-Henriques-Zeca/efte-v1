@@ -1,3 +1,4 @@
+// CommissionMobileMenu.tsx
 'use client';
 
 import React, { useState } from 'react';
@@ -8,7 +9,6 @@ export const CommissionMobileMenu: React.FC = () => {
 
   return (
     <div className="md:hidden">
-      {/* Botão Hambúrguer (☰) */}
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 text-emerald-400 hover:text-emerald-300 hover:bg-slate-800 transition-all focus:outline-none"
@@ -17,14 +17,10 @@ export const CommissionMobileMenu: React.FC = () => {
         <span className="text-xl font-bold leading-none">☰</span>
       </button>
 
-      {/* Backdrop e Drawer Lateral / Overlay */}
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/80 backdrop-blur-md animate-fadeIn">
-          {/* Container do Menu */}
+        <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/80 backdrop-blur-md">
           <div className="w-4/5 max-w-xs h-full bg-slate-900 border-l border-slate-800 p-6 flex flex-col justify-between shadow-2xl relative">
-            
             <div>
-              {/* Fechar + Título */}
               <div className="flex items-center justify-between border-b border-slate-800 pb-4 mb-6">
                 <div className="flex items-center gap-2">
                   <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
@@ -43,10 +39,9 @@ export const CommissionMobileMenu: React.FC = () => {
                 </button>
               </div>
 
-              {/* Links do Menu */}
               <nav className="space-y-3">
                 <Link
-                  href="/financial-suite/ePay/agent/commissions"
+                  href="/eFinancialSuite/ePay/agent/commissions"
                   onClick={() => setIsOpen(false)}
                   className="flex items-center gap-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-bold text-xs"
                 >
@@ -55,7 +50,7 @@ export const CommissionMobileMenu: React.FC = () => {
                 </Link>
 
                 <Link
-                  href="/financial-suite/ePay/agent/commissions/instruments"
+                  href="/eFinancialSuite/ePay/agent/commissions/instruments"
                   onClick={() => setIsOpen(false)}
                   className="flex items-center justify-between p-3 rounded-xl bg-slate-800/60 hover:bg-slate-800 border border-slate-700/80 text-slate-200 hover:text-white font-medium text-xs transition-all"
                 >
@@ -69,28 +64,26 @@ export const CommissionMobileMenu: React.FC = () => {
                 </Link>
 
                 <Link
-                  href="/financial-suite/ePay/agent/commissions/instruments/fee-policy"
+                  href="/eFinancialSuite/ePay/agent/commissions/instruments/fee-policy"
                   onClick={() => setIsOpen(false)}
                   className="flex items-center justify-between p-3 rounded-xl bg-slate-800/60 hover:bg-slate-800 border border-slate-700/80 text-slate-200 hover:text-white font-medium text-xs transition-all"
                 >
                   <div className="flex items-center gap-3">
                     <span>📜</span>
-                    <span>Política de Taxas (10%)</span>
+                    <span>Política de Taxas</span>
                   </div>
                   <span className="text-[10px] bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded font-mono font-bold">
-                    10%
+                    5% / 10%
                   </span>
                 </Link>
               </nav>
             </div>
 
-            {/* Footer do Menu */}
             <div className="pt-4 border-t border-slate-800 text-center">
               <p className="text-[10px] text-slate-500 font-mono">
                 EdenKingDom Ecosystem © 2026
               </p>
             </div>
-
           </div>
         </div>
       )}

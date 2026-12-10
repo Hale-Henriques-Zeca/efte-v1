@@ -81,15 +81,6 @@ export default function AgentDashboardPage() {
           </span>
           <h1 className="text-3xl font-black">Painel do Agente ePay</h1>
         </div>
-        <Link
-          href="/eFinancialSuite/ePay/agent/register"
-          className="flex items-center gap-3 bg-slate-900 border border-slate-800 hover:border-slate-700 px-4 py-2 rounded-xl transition-colors"
-        >
-          <span className="w-3 h-3 bg-emerald-500 rounded-full animate-pulse"></span>
-          <span className="text-sm font-medium text-slate-300">
-            Agente Ativo: <strong className="text-white">Leader Hale</strong>
-          </span>
-        </Link>
       </div>
 
       {/* Grid de Botões de Ação Prontos */}

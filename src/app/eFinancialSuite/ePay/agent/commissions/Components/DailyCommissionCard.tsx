@@ -2,7 +2,11 @@
 
 import React from 'react';
 
-export const DailyCommissionCard: React.FC = () => {
+interface Props {
+  todayUsd?: number;
+}
+
+export const DailyCommissionCard: React.FC<Props> = ({ todayUsd = 0 }) => {
   return (
     <div className="bg-slate-950/60 border border-slate-800/80 rounded-2xl p-4 hover:border-emerald-500/40 transition-all duration-200">
       <div className="flex items-center justify-between mb-2">
@@ -12,11 +16,11 @@ export const DailyCommissionCard: React.FC = () => {
         <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
       </div>
       <div className="text-xl md:text-2xl font-black text-slate-100 font-mono">
-        $ 145.80
+        $ {todayUsd.toFixed(4)}
       </div>
       <div className="flex items-center gap-1 mt-2 text-[11px] text-emerald-400 font-semibold">
-        <span>↑ +12.4%</span>
-        <span className="text-slate-500 font-normal">vs ontem</span>
+        <span>On-Chain BSC</span>
+        <span className="text-slate-500 font-normal">• dia atual</span>
       </div>
     </div>
   );

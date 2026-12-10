@@ -1,3 +1,4 @@
+// CommissionSidebar.tsx
 'use client';
 
 import React from 'react';
@@ -7,12 +8,34 @@ interface CommissionSidebarProps {
   currentPath?: string;
 }
 
-export const CommissionSidebar: React.FC<CommissionSidebarProps> = ({ currentPath = 'commissions' }) => {
+export const CommissionSidebar: React.FC<CommissionSidebarProps> = ({
+  currentPath = 'commissions',
+}) => {
   const menuItems = [
-    { label: 'Visão Geral', icon: '📈', href: '/financial-suite/ePay/agent/commissions', key: 'commissions' },
-    { label: 'Instrumentos', icon: '📊', href: '/financial-suite/ePay/agent/commissions/instruments', key: 'instruments' },
-    { label: 'Relatórios', icon: '📑', href: '#', key: 'reports' },
-    { label: 'Configurações', icon: '⚙️', href: '#', key: 'settings' },
+    {
+      label: 'Visão Geral',
+      icon: '📈',
+      href: '/eFinancialSuite/ePay/agent/commissions',
+      key: 'commissions',
+    },
+    {
+      label: 'Instrumentos',
+      icon: '📊',
+      href: '/eFinancialSuite/ePay/agent/commissions/instruments',
+      key: 'instruments',
+    },
+    {
+      label: 'Política de Taxas',
+      icon: '📜',
+      href: '/eFinancialSuite/ePay/agent/commissions/instruments/fee-policy',
+      key: 'policy',
+    },
+    {
+      label: 'Voltar ao Agente',
+      icon: '🏠',
+      href: '/eFinancialSuite/ePay/agent',
+      key: 'agent',
+    },
   ];
 
   return (
@@ -23,7 +46,9 @@ export const CommissionSidebar: React.FC<CommissionSidebarProps> = ({ currentPat
             eP
           </div>
           <div>
-            <h2 className="text-xs font-black text-slate-100 uppercase tracking-wider">ePay Agent</h2>
+            <h2 className="text-xs font-black text-slate-100 uppercase tracking-wider">
+              ePay Agent
+            </h2>
             <p className="text-[10px] text-slate-500">Commissions Suite</p>
           </div>
         </div>
@@ -50,8 +75,8 @@ export const CommissionSidebar: React.FC<CommissionSidebarProps> = ({ currentPat
       </div>
 
       <div className="p-3 bg-slate-900/60 border border-slate-800 rounded-xl text-[10px] text-slate-400 space-y-1">
-        <div className="text-amber-400 font-bold">Modo Agente Ativo</div>
-        <div>Redistribuição de taxa: 10%</div>
+        <div className="text-amber-400 font-bold">On-Chain Register</div>
+        <div>Comissão por operação: 5%</div>
       </div>
     </aside>
   );

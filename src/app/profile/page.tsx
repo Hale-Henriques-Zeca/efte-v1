@@ -117,7 +117,7 @@ export default function eCoinProfilePage() {
           className="flex items-center justify-between border-b border-white/10 pb-4 px-2"
         >
           <button
-            onClick={() => router.push("/")}
+            onClick={() => router.push("/eFinancialSuite/ePay/agent/register")}
             className="group flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/80 hover:text-white hover:bg-white/10 hover:border-[#D4AF37]/50 transition-all duration-300 active:scale-95 cursor-pointer"
           >
             <ArrowLeft size={18} className="text-[#D4AF37] group-hover:-translate-x-1 transition-transform" />

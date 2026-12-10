@@ -46,7 +46,7 @@ export default function InstrumentsPage() {
 
           {/* Botão Secundário de Acesso Rápido no Cabeçalho */}
           <Link
-            href="/financial-suite/ePay/agent/commissions/instruments/fee-policy"
+            href="/eFinancialSuite/ePay/agent/commissions/instruments/fee-policy"
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 hover:text-white transition-all duration-200 shrink-0 self-start md:self-auto"
           >
             <span>📜 Política Institucional de Taxas</span>
@@ -78,7 +78,7 @@ export default function InstrumentsPage() {
           </div>
 
           <Link
-            href="/financial-suite/ePay/agent/commissions/instruments/fee-policy"
+            href="/eFinancialSuite/ePay/agent/commissions/instruments/fee-policy"
             className="relative z-10 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/30 transition-all duration-200 shrink-0"
           >
             <span>Ver Documento Completo</span>
