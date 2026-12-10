@@ -10,12 +10,7 @@ import { WalletConnectGate } from './Components/WalletConnectGate';
 import { AgentPortalMenu } from './Components/AgentPortalMenu';
 import { AgentGprsPublishForm } from './Components/AgentGprsPublishForm';
 import { AgentActiveCard } from './Components/AgentActiveCard';
-import {
-  ArrowLeft,
-  ArrowDownToLine,
-  Crown,
-  Loader2,
-} from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -81,26 +76,6 @@ export default function AgentAccountPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {isConnected && (
-              <>
-                <Link
-                  href="/eFinancialSuite/ePay/agent/AgentDeposit"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black tracking-wide shadow-lg shadow-emerald-950/50 transition-all"
-                >
-                  <ArrowDownToLine className="w-4 h-4" />
-                  <span>Client Deposit • Depositar</span>
-                </Link>
-
-                <Link
-                  href="/eFinancialSuite/ePay/agent/AgentLeaderOffice"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-black tracking-wide transition-all"
-                >
-                  <Crown className="w-4 h-4" />
-                  <span>Escritório Agent Leader</span>
-                </Link>
-              </>
-            )}
-
             {isConnected && <ConnectButton showBalance={false} />}
           </div>
         </div>

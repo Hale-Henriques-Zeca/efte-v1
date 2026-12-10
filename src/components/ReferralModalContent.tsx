@@ -1,51 +1,59 @@
 "use client";
 
 import { useState } from "react";
-import { useTradingWallet } from "@/contexts/TradingWalletContext";
+import { useDexWallet } from "@/contexts/DexWalletContext";
 import ReferralDashboard from "@/components/ReferralDashboard";
 import ReferralBindPanel from "@/components/ReferralBindPanel";
 
-export default function ReferralModalContent() {
-  const { isConnected } = useTradingWallet();
+interface ReferralModalContentProps {
+  onClose?: () => void;
+}
+
+export default function ReferralModalContent({ onClose }: ReferralModalContentProps) {
+  const { isConnected } = useDexWallet();
   const [tab, setTab] = useState<"bind" | "dashboard">("bind");
 
   if (!isConnected) {
     return (
-      <p className="text-sm text-gray-400 text-center">
-        Conecte a wallet para usar o sistema de referral.
-      </p>
+      <div className="py-8 text-center space-y-3">
+        <p className="text-xs sm:text-sm text-gray-400">
+          Conecte a sua wallet para aceder ao sistema de referral.
+        </p>
+      </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {/* SWITCH */}
-      <div className="flex rounded-xl overflow-hidden border border-[#00FF9C]/30">
+    <div className="space-y-4">
+      {/* SWITCH DE ABAS COMPACTO */}
+      <div className="flex rounded-xl overflow-hidden border border-[#00FF9C]/30 p-1 bg-black/60 shrink-0">
         <button
           onClick={() => setTab("bind")}
-          className={`flex-1 py-2 text-sm font-semibold transition ${
+          className={`flex-1 py-1.5 px-2 text-xs font-bold rounded-lg transition-all ${
             tab === "bind"
-              ? "bg-[#00FF9C] text-black"
-              : "bg-black text-gray-400"
+              ? "bg-[#00FF9C] text-black shadow-md"
+              : "text-gray-400 hover:text-white"
           }`}
         >
-          Bind Upline
+          Vincular Upline
         </button>
 
         <button
           onClick={() => setTab("dashboard")}
-          className={`flex-1 py-2 text-sm font-semibold transition ${
+          className={`flex-1 py-1.5 px-2 text-xs font-bold rounded-lg transition-all ${
             tab === "dashboard"
-              ? "bg-[#00FF9C] text-black"
-              : "bg-black text-gray-400"
+              ? "bg-[#00FF9C] text-black shadow-md"
+              : "text-gray-400 hover:text-white"
           }`}
         >
-          Dashboard
+          Painel Rewards
         </button>
       </div>
 
-      {/* CONTEÚDO */}
-      {tab === "bind" ? <ReferralBindPanel /> : <ReferralDashboard />}
+      {/* CONTEÚDO DA ABA SELECCIONADA */}
+      <div className="pt-1">
+        {tab === "bind" ? <ReferralBindPanel /> : <ReferralDashboard />}
+      </div>
     </div>
   );
 }
