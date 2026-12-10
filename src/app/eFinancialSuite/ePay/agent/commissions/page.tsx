@@ -10,11 +10,14 @@ import {
   CommissionHistory,
   QuickActions,
   CommissionChart,
+  useCommissionTab,
 } from './Components';
 import { TokenFilterValue } from './Components/FilterBar';
 import { useEpayCommissionRegister } from '@/hooks/ePayAgentSystem/useEpayCommissionRegister';
 
 export default function CommissionsPage() {
+  const { activeTab } = useCommissionTab();
+
   const {
     isConnected,
     isLoading,
@@ -49,6 +52,10 @@ export default function CommissionsPage() {
     });
   }, [historyRows, selectedToken, searchQuery]);
 
+  const showResumo = activeTab === 'resumo' || activeTab === 'todas';
+  const showRendimentos = activeTab === 'rendimentos' || activeTab === 'todas';
+  const showHistorico = activeTab === 'historico' || activeTab === 'todas';
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-6 lg:p-8 pb-28 lg:pb-8 relative overflow-hidden w-full">
       {/* Glows Ambientais ePay */}
@@ -57,7 +64,7 @@ export default function CommissionsPage() {
       <div className="absolute -bottom-24 -right-10 w-96 h-96 bg-red-600/15 rounded-full blur-3xl pointer-events-none" />
 
       {/* Container Principal */}
-      <div className="w-full space-y-6 bg-slate-900/90 border border-slate-800/90 rounded-3xl p-6 md:p-8 shadow-2xl relative z-10 backdrop-blur-xl">
+      <div className="w-full space-y-6 bg-slate-900/90 border border-slate-800/90 rounded-3xl p-5 md:p-8 shadow-2xl relative z-10 backdrop-blur-xl">
         {/* Cabeçalho */}
         <div className="border-b border-slate-800/80 pb-5">
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -133,44 +140,50 @@ export default function CommissionsPage() {
           </div>
         )}
 
-        {/* Resumo de Comissões (Cards + 4 Moedas + Moeda Local Global 209 Países) */}
-        <SummaryCards
-          todayUsd={aggregates.todayUsd}
-          weekUsd={aggregates.weekUsd}
-          monthUsd={aggregates.monthUsd}
-          lifetimeUsd={aggregates.lifetimeUsd}
-          pendingTotalUsd={aggregates.pendingTotalUsd}
-          totalTxCount={totalHistoryCount}
-          statsByToken={statsByToken}
-          claimingToken={claimingToken}
-          onClaim={claimCommission}
-          isConnected={isConnected}
-        />
-
-        {/* Gráfico de Desempenho e Ações Rápidas */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full">
-          <div className="lg:col-span-2">
-            <CommissionChart series={aggregates.chartSeries} />
-          </div>
-          <div>
-            <QuickActions rows={filteredRows} />
-          </div>
-        </div>
-
-        {/* Filtros e Tabela de Histórico Real */}
-        <div className="space-y-4">
-          <FilterBar
-            selectedToken={selectedToken}
-            onSelectToken={setSelectedToken}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
+        {/* MÓDULO 1: RESUMO & SALDOS NAS 4 MOEDAS + MOEDA LOCAL */}
+        {showResumo && (
+          <SummaryCards
+            todayUsd={aggregates.todayUsd}
+            weekUsd={aggregates.weekUsd}
+            monthUsd={aggregates.monthUsd}
+            lifetimeUsd={aggregates.lifetimeUsd}
+            pendingTotalUsd={aggregates.pendingTotalUsd}
+            totalTxCount={totalHistoryCount}
+            statsByToken={statsByToken}
+            claimingToken={claimingToken}
+            onClaim={claimCommission}
+            isConnected={isConnected}
           />
-          <CommissionHistory
-            rows={filteredRows}
-            totalCount={totalHistoryCount}
-            isLoading={isLoading}
-          />
-        </div>
+        )}
+
+        {/* MÓDULO 2: GRÁFICO DE DESEMPENHO E AÇÕES RÁPIDAS */}
+        {showRendimentos && (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 w-full">
+            <div className="lg:col-span-2">
+              <CommissionChart series={aggregates.chartSeries} />
+            </div>
+            <div>
+              <QuickActions rows={filteredRows} />
+            </div>
+          </div>
+        )}
+
+        {/* MÓDULO 3: FILTROS E TABELA DE HISTÓRICO ON-CHAIN */}
+        {showHistorico && (
+          <div className="space-y-4">
+            <FilterBar
+              selectedToken={selectedToken}
+              onSelectToken={setSelectedToken}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+            />
+            <CommissionHistory
+              rows={filteredRows}
+              totalCount={totalHistoryCount}
+              isLoading={isLoading}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

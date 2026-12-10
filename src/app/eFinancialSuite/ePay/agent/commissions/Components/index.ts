@@ -3,6 +3,12 @@ export { default as CommissionChart } from './CommissionChart';
 export { default as CommissionHistory } from './CommissionHistory';
 export { default as CommissionMobileMenu } from './CommissionMobileMenu';
 export { default as CommissionSidebar } from './CommissionSidebar';
+export { default as CommissionsShell } from './CommissionsShell';
+export {
+  CommissionTabProvider,
+  useCommissionTab,
+  type CommissionTabType,
+} from './CommissionTabContext';
 export { default as CurrencyTotals } from './CurrencyTotals';
 export { default as DailyCommissionCard } from './DailyCommissionCard';
 export { default as DynamicContent } from './DynamicContent';
