@@ -78,7 +78,7 @@ export const LeaderSidebar: React.FC = () => {
     },
     {
       label: 'Salário & Score',
-      href: '/eFinancialSuite/ePay/agent/AgentSalary',
+      href: '/eFinancialSuite/ePay/agent/Salary',
       icon: Coins,
     },
     {
