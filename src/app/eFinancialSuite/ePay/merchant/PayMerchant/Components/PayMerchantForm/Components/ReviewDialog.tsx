@@ -38,6 +38,10 @@ export default function ReviewDialog({
   if (!isOpen) return null;
 
   const decimals = data.asset === "ECOIN" ? 4 : 6;
+  const formattedLocalAmount = data.grossLocalAmount.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 
   const handleDownloadReceiptPdf = () => {
     const receiptId = `EPAY-MER-${Date.now().toString().slice(-6)}`;
@@ -61,6 +65,7 @@ export default function ReviewDialog({
           .row span:first-child { color: #64748b; }
           .row span:last-child { font-weight: 700; color: #0f172a; }
           .total { display: flex; justify-content: space-between; padding: 14px; margin-top: 14px; background: #ecfdf5; border: 1px solid #10b981; border-radius: 10px; font-size: 15px; font-weight: 900; color: #065f46; }
+          .local-box { display: flex; justify-content: space-between; padding: 12px 14px; margin-top: 8px; background: #ecfeff; border: 1px solid #06b6d4; border-radius: 10px; font-size: 14px; font-weight: 900; color: #0e7490; }
           .note { margin-top: 18px; font-size: 11px; color: #475569; background: #f1f5f9; padding: 12px; border-radius: 8px; word-break: break-all; }
         </style>
       </head>
@@ -102,6 +107,10 @@ export default function ReviewDialog({
             <span>${data.merchantNetReceivedCrypto.toFixed(decimals)} ${
       data.asset
     }</span>
+          </div>
+          <div class="local-box">
+            <span>Equivalente Comercial (Liquidação Instantânea)</span>
+            <span>${formattedLocalAmount} ${data.fiatCurrency}</span>
           </div>
           <div class="note">
             <strong>Status On-Chain:</strong> ${
@@ -173,6 +182,22 @@ export default function ReviewDialog({
             <span className="text-white">Comerciante Recebe (99.9999%)</span>
             <span className="text-emerald-400">
               {data.merchantNetReceivedCrypto.toFixed(decimals)} {data.asset}
+            </span>
+          </div>
+
+          <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 font-bold text-slate-300">
+              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>
+                Equivalente Comercial (
+                {data.cryptoAmount > 0
+                  ? "Liquidação Instantânea"
+                  : "Paga Fácil"}
+                ):
+              </span>
+            </span>
+            <span className="text-sm font-black text-cyan-400 shrink-0">
+              {formattedLocalAmount} {data.fiatCurrency}
             </span>
           </div>
         </div>
