@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "ePay Agent Client Gateway | EdenKigDom",
+  title: "Pay Merchat | EdenKingDom",
   description:
-    "Receba em moeda local do cliente e envie ativos digitais diretamente da sua carteira de Agente ePay na BNB Smart Chain para a carteira do cliente.",
+    "Pague estabelecimentos comerciais credenciados na rede ePay Merchant em eDollar, USDT, eCoin ou BNB com liquidação instantânea na BNB Smart Chain.",
 };
 
-export default function AgentDepositLayout({
+export default function PayMerchantLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;

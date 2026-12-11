@@ -243,7 +243,7 @@ export const MerchantRegisterForm: React.FC<MerchantRegisterFormProps> = ({
           <input
             type="text"
             required
-            placeholder="Ex: Tchapo"
+            placeholder="Ex: Stephanie"
             value={form.owner_name}
             onChange={(e) => setForm({ ...form, owner_name: e.target.value })}
             className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs outline-none focus:border-emerald-500"
@@ -274,7 +274,7 @@ export const MerchantRegisterForm: React.FC<MerchantRegisterFormProps> = ({
           <input
             type="tel"
             required
-            placeholder="+258 84 000 0000"
+            placeholder="+1 84 000 0000"
             value={form.phone}
             onChange={(e) => setForm({ ...form, phone: e.target.value })}
             className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs outline-none focus:border-emerald-500"
