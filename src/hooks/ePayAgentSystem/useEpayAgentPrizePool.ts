@@ -8,7 +8,10 @@ import {
   usePublicClient,
 } from "wagmi";
 import { formatUnits } from "viem";
-import { CONTRACTS } from "@/config/dexContracts";
+import {
+  EPAY_HUB_CONTRACTS,
+  EPAY_TOKENS,
+} from "@/lib/contracts/ePayHubContracts";
 import { epayAgentPrizePoolAbi } from "@/lib/abis/ePayAgentSystem/epayAgentPrizePoolAbi";
 import { bsc } from "@/lib/chains";
 
@@ -24,17 +27,14 @@ export interface PrizeTokenConfig {
   accent: string;
 }
 
-export const PRIZE_POOL_ADDRESS = ((CONTRACTS as Record<string, string>)
-  .EPAY_AGENT_PRIZE_POOL ||
-  process.env.NEXT_PUBLIC_EPAY_PRIZE_POOL_ADDRESS ||
-  "0x0000000000000000000000000000000000000000") as `0x${string}`;
+export const PRIZE_POOL_ADDRESS = EPAY_HUB_CONTRACTS.EPayAgentPrizePool;
 
 export const PRIZE_TOKENS: PrizeTokenConfig[] = [
   {
     key: "USDT",
     symbol: "USDT",
     name: "Tether USD",
-    address: CONTRACTS.USDT as `0x${string}`,
+    address: EPAY_TOKENS.USDT,
     decimals: 18,
     icon: "/crypto/usdt2.png",
     accent: "cyan",
@@ -43,7 +43,7 @@ export const PRIZE_TOKENS: PrizeTokenConfig[] = [
     key: "EUSD",
     symbol: "E-USD",
     name: "eDollar Stable",
-    address: CONTRACTS.EUSD as `0x${string}`,
+    address: EPAY_TOKENS.EUSD,
     decimals: 18,
     icon: "/crypto/edollar.png",
     accent: "emerald",
@@ -52,7 +52,7 @@ export const PRIZE_TOKENS: PrizeTokenConfig[] = [
     key: "ECOIN",
     symbol: "ECOIN",
     name: "EdenKingDom Coin",
-    address: CONTRACTS.ECOIN as `0x${string}`,
+    address: EPAY_TOKENS.ECOIN,
     decimals: 18,
     icon: "/crypto/ecoin1.png",
     accent: "amber",
@@ -61,7 +61,7 @@ export const PRIZE_TOKENS: PrizeTokenConfig[] = [
     key: "BNB",
     symbol: "BNB",
     name: "BNB Smart Chain",
-    address: "0x0000000000000000000000000000000000000000",
+    address: EPAY_TOKENS.BNB,
     decimals: 18,
     icon: "/crypto/bnb.png",
     accent: "rose",
@@ -107,7 +107,6 @@ export function useEpayAgentPrizePool() {
   const userAddr = (address ||
     "0x0000000000000000000000000000000000000000") as `0x${string}`;
 
-  // 7 chamadas multicall por cada uma das 4 moedas = 28 leituras em 1 único RPC batch
   const contracts = useMemo(() => {
     return PRIZE_TOKENS.flatMap((t) => [
       {
@@ -258,10 +257,6 @@ export function useEpayAgentPrizePool() {
         setTxError("Conecte a sua carteira para sacar.");
         return;
       }
-      if (!isContractConfigured) {
-        setTxError("Endereço do EPayAgentPrizePool ainda não configurado.");
-        return;
-      }
 
       const tokenCfg = PRIZE_TOKENS.find((t) => t.key === tokenKey)!;
       setTxError(null);
@@ -294,19 +289,12 @@ export function useEpayAgentPrizePool() {
         setClaimingToken(null);
       }
     },
-    [
-      isConnected,
-      address,
-      isContractConfigured,
-      writeContractAsync,
-      publicClient,
-      refetch,
-    ]
+    [isConnected, address, writeContractAsync, publicClient, refetch]
   );
 
   const pingStream = useCallback(
     async (tokenKey: PrizeTokenKey) => {
-      if (!isConnected || !isContractConfigured) return;
+      if (!isConnected) return;
       const tokenCfg = PRIZE_TOKENS.find((t) => t.key === tokenKey)!;
 
       setTxError(null);
@@ -332,7 +320,7 @@ export function useEpayAgentPrizePool() {
         setPingingToken(null);
       }
     },
-    [isConnected, isContractConfigured, writeContractAsync, publicClient, refetch]
+    [isConnected, writeContractAsync, publicClient, refetch]
   );
 
   return {

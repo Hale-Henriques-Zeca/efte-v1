@@ -8,7 +8,10 @@ import {
   usePublicClient,
 } from "wagmi";
 import { formatUnits } from "viem";
-import { CONTRACTS } from "@/config/dexContracts";
+import {
+  EPAY_HUB_CONTRACTS,
+  EPAY_TOKENS,
+} from "@/lib/contracts/ePayHubContracts";
 import { epayCommissionRegisterAbi } from "@/lib/abis/ePayAgentSystem/epayCommissionRegisterAbi";
 import { useEpayLiveRates } from "@/hooks/ePayAgentSystem/useEpayLiveRates";
 import { bsc } from "@/lib/chains";
@@ -23,39 +26,36 @@ export interface CommissionTokenConfig {
   decimals: number;
 }
 
-export const COMMISSION_REGISTER_ADDRESS = ((
-  CONTRACTS as Record<string, string>
-).EPAY_COMMISSION_REGISTER ||
-  process.env.NEXT_PUBLIC_EPAY_COMMISSION_REGISTER ||
-  "0x0000000000000000000000000000000000000000") as `0x${string}`;
+export const COMMISSION_REGISTER_ADDRESS =
+  EPAY_HUB_CONTRACTS.EPayCommissionRegister;
 
 export const COMMISSION_TOKENS: CommissionTokenConfig[] = [
   {
     key: "USDT",
     symbol: "USDT",
     name: "Tether USD",
-    address: CONTRACTS.USDT as `0x${string}`,
+    address: EPAY_TOKENS.USDT,
     decimals: 18,
   },
   {
     key: "EUSD",
     symbol: "E-USD",
     name: "eDollar Stable",
-    address: CONTRACTS.EUSD as `0x${string}`,
+    address: EPAY_TOKENS.EUSD,
     decimals: 18,
   },
   {
     key: "ECOIN",
     symbol: "ECOIN",
     name: "EdenKingDom Coin",
-    address: CONTRACTS.ECOIN as `0x${string}`,
+    address: EPAY_TOKENS.ECOIN,
     decimals: 18,
   },
   {
     key: "BNB",
     symbol: "BNB",
     name: "BNB Smart Chain",
-    address: "0x0000000000000000000000000000000000000000",
+    address: EPAY_TOKENS.BNB,
     decimals: 18,
   },
 ];
@@ -118,7 +118,6 @@ export function useEpayCommissionRegister() {
     [usdtPriceUsd, eusdPriceUsd, ecoinPriceUsd, bnbPriceUsd]
   );
 
-  // 5 chamadas por cada uma das 4 moedas + 2 chamadas globais de histórico = 22 leituras batch
   const contracts = useMemo(() => {
     const perToken = COMMISSION_TOKENS.flatMap((t) => [
       {
@@ -251,7 +250,6 @@ export function useEpayCommissionRegister() {
     });
   }, [data, totalHistoryCount, pricesUsd]);
 
-  // Agregados temporais reais (Hoje, 7 dias, 30 dias, Lifetime) + Série de 7 dias para o gráfico
   const aggregates = useMemo(() => {
     const now = new Date();
     const startOfToday =
@@ -325,10 +323,6 @@ export function useEpayCommissionRegister() {
         setTxError("Conecte a sua carteira para sacar comissões.");
         return;
       }
-      if (!isContractConfigured) {
-        setTxError("Endereço do EPayCommissionRegister não configurado.");
-        return;
-      }
 
       const tokenCfg = COMMISSION_TOKENS.find((t) => t.key === tokenKey)!;
       setTxError(null);
@@ -361,14 +355,7 @@ export function useEpayCommissionRegister() {
         setClaimingToken(null);
       }
     },
-    [
-      isConnected,
-      address,
-      isContractConfigured,
-      writeContractAsync,
-      publicClient,
-      refetch,
-    ]
+    [isConnected, address, writeContractAsync, publicClient, refetch]
   );
 
   return {

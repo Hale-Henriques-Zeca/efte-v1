@@ -8,6 +8,12 @@ import {
   useWriteContract,
 } from 'wagmi';
 import { formatUnits, keccak256, stringToBytes } from 'viem';
+import { bsc } from '@/lib/chains';
+import { CONTRACTS } from '@/config/dexContracts';
+import {
+  EPAY_HUB_CONTRACTS,
+  EPAY_TOKENS,
+} from '@/lib/contracts/ePayHubContracts';
 
 export type LeaderTokenKey = 'USDT' | 'EUSD' | 'ECOIN' | 'BNB';
 
@@ -25,7 +31,7 @@ export const LEADER_TOKENS: LeaderTokenConfig[] = [
     key: 'USDT',
     symbol: 'USDT',
     name: 'Tether USD',
-    address: '0x55d398326f99059fF775485246999027B3197955',
+    address: EPAY_TOKENS.USDT,
     decimals: 18,
     icon: '/crypto/usdt2.png',
   },
@@ -33,7 +39,7 @@ export const LEADER_TOKENS: LeaderTokenConfig[] = [
     key: 'EUSD',
     symbol: 'E-USD',
     name: 'EdenKingDom Dollar',
-    address: '0xF7543E5B4735C58a176269202847360aaDfA83C1',
+    address: EPAY_TOKENS.EUSD,
     decimals: 18,
     icon: '/crypto/edollar.png',
   },
@@ -41,7 +47,7 @@ export const LEADER_TOKENS: LeaderTokenConfig[] = [
     key: 'ECOIN',
     symbol: 'eCoin',
     name: 'EdenKingDom Coin',
-    address: '0x02a010D9D7514e0fC6413C382520f24A3461487a',
+    address: EPAY_TOKENS.ECOIN,
     decimals: 18,
     icon: '/crypto/ecoin1.png',
   },
@@ -49,27 +55,21 @@ export const LEADER_TOKENS: LeaderTokenConfig[] = [
     key: 'BNB',
     symbol: 'BNB',
     name: 'BNB Smart Chain',
-    address: '0x0000000000000000000000000000000000000000',
+    address: EPAY_TOKENS.BNB,
     decimals: 18,
     icon: '/crypto/bnb.png',
   },
 ];
 
-export const UNIFIED_REFERRAL_ADDRESS = (process.env
-  .NEXT_PUBLIC_UNIFIED_REFERRAL_ADDRESS ||
-  '0xDdeE618CcE539D505B846acE2693c6094b400198') as `0x${string}`;
+export const UNIFIED_REFERRAL_ADDRESS =
+  CONTRACTS.REFERRAL as `0x${string}`;
 
-export const PRIZE_POOL_ADDRESS = (process.env
-  .NEXT_PUBLIC_EPAY_PRIZE_POOL_ADDRESS ||
-  '0x73bf2f67714CbBF81B508Bf576dFAD018d8a0De6') as `0x${string}`;
+export const PRIZE_POOL_ADDRESS = EPAY_HUB_CONTRACTS.EPayAgentPrizePool;
 
-export const FEE_COLLECTOR_ADDRESS = (process.env
-  .NEXT_PUBLIC_EPAY_FEE_COLLECTOR_ADDRESS ||
-  '0x0000000000000000000000000000000000000000') as `0x${string}`;
+export const FEE_COLLECTOR_ADDRESS = EPAY_HUB_CONTRACTS.EPayAgentFeeCollector;
 
-export const COMMISSION_COLLECTOR_ADDRESS = (process.env
-  .NEXT_PUBLIC_EPAY_COMMISSION_COLLECTOR_ADDRESS ||
-  '0x0000000000000000000000000000000000000000') as `0x${string}`;
+export const COMMISSION_COLLECTOR_ADDRESS =
+  EPAY_HUB_CONTRACTS.EPayCommissionCollector;
 
 export const SOURCE_AGENT_COMMISSION = keccak256(
   stringToBytes('AGENT_COMMISSION')
@@ -202,8 +202,12 @@ export const prizePoolScoreAbi = [
       { internalType: 'address', name: 'leader', type: 'address' },
       { internalType: 'address', name: 'token', type: 'address' },
     ],
-    name: 'leaderVolumeScore',
-    outputs: [{ internalType: 'uint256', name: '', type: 'uint256' }],
+    name: 'leaderInfo',
+    outputs: [
+      { internalType: 'uint256', name: 'score', type: 'uint256' },
+      { internalType: 'uint256', name: 'rewardDebt', type: 'uint256' },
+      { internalType: 'uint256', name: 'pendingReward', type: 'uint256' },
+    ],
     stateMutability: 'view',
     type: 'function',
   },
@@ -219,7 +223,7 @@ export interface LeaderTokenMetrics {
   totalEarnedFormatted: number;
   agentOpsCommissionFormatted: number; // SOURCE_AGENT_COMMISSION (1% op split)
   agentSalaryCommissionFormatted: number; // SOURCE_AGENT_SALARY_COMMISSION (30% claim fee split)
-  volumeScoreFormatted: number; // EPayAgentPrizePool leaderVolumeScore
+  volumeScoreFormatted: number; // EPayAgentPrizePool leaderInfo.score
 }
 
 export interface LeaderRewardHistoryRow {
@@ -240,7 +244,7 @@ export interface LeaderMemberRow {
 
 export function useAgentLeaderOffice() {
   const { address, isConnected } = useAccount();
-  const publicClient = usePublicClient();
+  const publicClient = usePublicClient({ chainId: bsc.id });
   const { writeContractAsync } = useWriteContract();
 
   const [claimingToken, setClaimingToken] = useState<LeaderTokenKey | null>(
@@ -252,59 +256,65 @@ export function useAgentLeaderOffice() {
   const contracts = useMemo(() => {
     if (!address) return [];
 
-    // 3 chamadas globais: getNetworkStats, getUserReferralRewards(0, 60), getUserReferralLinks(0, 60)
     const baseCalls = [
       {
         address: UNIFIED_REFERRAL_ADDRESS,
         abi: unifiedReferralLeaderAbi,
-        functionName: 'getNetworkStats',
-        args: [address],
+        functionName: 'getNetworkStats' as const,
+        args: [address] as const,
+        chainId: bsc.id,
       },
       {
         address: UNIFIED_REFERRAL_ADDRESS,
         abi: unifiedReferralLeaderAbi,
-        functionName: 'getUserReferralRewards',
-        args: [address, 0n, 60n],
+        functionName: 'getUserReferralRewards' as const,
+        args: [address, 0n, 60n] as const,
+        chainId: bsc.id,
       },
       {
         address: UNIFIED_REFERRAL_ADDRESS,
         abi: unifiedReferralLeaderAbi,
-        functionName: 'getUserReferralLinks',
-        args: [address, 0n, 60n],
+        functionName: 'getUserReferralLinks' as const,
+        args: [address, 0n, 60n] as const,
+        chainId: bsc.id,
       },
     ];
 
-    // 5 chamadas por moeda (4 moedas = 20 chamadas)
     const tokenCalls = LEADER_TOKENS.flatMap((t) => [
       {
         address: UNIFIED_REFERRAL_ADDRESS,
         abi: unifiedReferralLeaderAbi,
-        functionName: 'getPendingReward',
-        args: [address, t.address],
+        functionName: 'getPendingReward' as const,
+        args: [address, t.address] as const,
+        chainId: bsc.id,
       },
       {
         address: UNIFIED_REFERRAL_ADDRESS,
         abi: unifiedReferralLeaderAbi,
-        functionName: 'getRewardsByLevel',
-        args: [address, t.address],
+        functionName: 'getRewardsByLevel' as const,
+        args: [address, t.address] as const,
+        chainId: bsc.id,
       },
       {
         address: UNIFIED_REFERRAL_ADDRESS,
         abi: unifiedReferralLeaderAbi,
-        functionName: 'rewardsBySource',
-        args: [address, t.address, SOURCE_AGENT_COMMISSION],
+        functionName: 'rewardsBySource' as const,
+        args: [address, t.address, SOURCE_AGENT_COMMISSION] as const,
+        chainId: bsc.id,
       },
       {
         address: UNIFIED_REFERRAL_ADDRESS,
         abi: unifiedReferralLeaderAbi,
-        functionName: 'rewardsBySource',
-        args: [address, t.address, SOURCE_AGENT_SALARY_COMMISSION],
+        functionName: 'rewardsBySource' as const,
+        args: [address, t.address, SOURCE_AGENT_SALARY_COMMISSION] as const,
+        chainId: bsc.id,
       },
       {
         address: PRIZE_POOL_ADDRESS,
         abi: prizePoolScoreAbi,
-        functionName: 'leaderVolumeScore',
-        args: [address, t.address],
+        functionName: 'leaderInfo' as const,
+        args: [address, t.address] as const,
+        chainId: bsc.id,
       },
     ]);
 
@@ -344,8 +354,10 @@ export function useAgentLeaderOffice() {
         (data?.[offset + 2]?.result as bigint | undefined) ?? 0n;
       const agentSalaryRaw =
         (data?.[offset + 3]?.result as bigint | undefined) ?? 0n;
-      const scoreRaw =
-        (data?.[offset + 4]?.result as bigint | undefined) ?? 0n;
+      const leaderInfoRes = data?.[offset + 4]?.result as
+        | readonly [bigint, bigint, bigint]
+        | undefined;
+      const scoreRaw = leaderInfoRes?.[0] ?? 0n;
 
       result[t.key] = {
         config: t,
@@ -450,6 +462,7 @@ export function useAgentLeaderOffice() {
           abi: unifiedReferralLeaderAbi,
           functionName: 'claim',
           args: [cfg.address],
+          chainId: bsc.id,
         });
 
         if (publicClient) {
