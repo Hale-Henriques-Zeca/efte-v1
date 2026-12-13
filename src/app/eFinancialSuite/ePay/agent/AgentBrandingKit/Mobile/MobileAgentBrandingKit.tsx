@@ -167,8 +167,8 @@ export default function MobileAgentBrandingKit(
                 }
                 className="w-full h-9 px-3 rounded-xl bg-[#0b1726] border border-slate-800 text-xs font-bold text-white"
               >
-                <option value="AGENTE OFICIAL ePay">AGENTE OFICIAL ePay</option>
-                <option value="AGENT LEADER ePay">AGENT LEADER ePay</option>
+                <option value="Agente Oficial ePay">Agente Oficial ePay</option>
+                <option value="Agent Leader ePay">Agent Leader ePay</option>
               </select>
 
               <div className="grid grid-cols-2 gap-2">

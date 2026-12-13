@@ -166,7 +166,7 @@ export default function DesktopAgentBrandingKit(
               <p className="text-sm text-slate-400">
                 Para exibir o seu <strong className="text-amber-300">Código de Agente</strong>,{" "}
                 <strong className="text-emerald-300">Nome do Estabelecimento</strong> e o{" "}
-                <strong className="text-white">QR Code Blockchain</strong> compatível com o
+                <strong className="text-white">QR Code do Agente Autorizado</strong> compatível com o
                 leitor ePay, conecte primeiro a carteira registada.
               </p>
             </div>
@@ -283,11 +283,11 @@ export default function DesktopAgentBrandingKit(
                       }
                       className="w-full h-10 px-3 rounded-xl bg-[#040b14] border border-slate-800 text-xs font-bold text-white"
                     >
-                      <option value="AGENTE OFICIAL ePay">
-                        AGENTE OFICIAL ePay
+                      <option value="Agente Oficial ePay">
+                        Agente Oficial ePay
                       </option>
-                      <option value="AGENT LEADER ePay">
-                        AGENT LEADER ePay
+                      <option value="Agent Leader ePay">
+                        Agent Leader ePay
                       </option>
                     </select>
                   </div>
@@ -519,7 +519,7 @@ export default function DesktopAgentBrandingKit(
                           )}
                         </div>
                         <span className="text-[10px] font-black text-emerald-400 mt-2 uppercase">
-                          Scan Direto Carteira Blockchain (0x...)
+                          Scan o QR Code do Agente Autorizado (0x...)
                         </span>
                       </div>
                     )}
