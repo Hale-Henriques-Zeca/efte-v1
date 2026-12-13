@@ -1,3 +1,8 @@
+import {
+  EpayAssetSymbol,
+  TokenStatusMap,
+} from "@/hooks/ePayAgentSystem/useEpayAgentSystem";
+
 export type BrandingKitTemplate =
   | "counter_plaque"
   | "tariff_poster"
@@ -13,9 +18,8 @@ export type BrandingRoleLabel = "AGENTE OFICIAL ePay" | "AGENT LEADER ePay";
 export type BrandingCategory = "banca" | "vestuario" | "campanha";
 
 export interface AgentBrandingProfile {
-  agentCode: string;
-  displayName: string;
-  fullName: string;
+  agentId: string;
+  tradingName: string;
   city: string;
   province: string;
   phone: string;
@@ -41,7 +45,7 @@ export const BRANDING_TEMPLATES: BrandingTemplateMeta[] = [
     category: "banca",
     title: "Placa de Balcão / Cavalete",
     shortTitle: "Placa Balcão",
-    subtitle: "Alto contraste (Código + Nome + QR) para plastificar",
+    subtitle: "Alto contraste (ID + Estabelecimento + QR 0x) para plastificar",
     formatTag: "A4 / A5 Balcão",
     width: 1240,
     height: 1754,
@@ -51,7 +55,7 @@ export const BRANDING_TEMPLATES: BrandingTemplateMeta[] = [
     category: "banca",
     title: "Cartaz Tarifário Oficial ePay",
     shortTitle: "Tarifário A4",
-    subtitle: "Tabela de taxas e limites para afixar na banca",
+    subtitle: "Tabela de taxas e limites on-chain para afixar na banca",
     formatTag: "A4 Vertical",
     width: 1240,
     height: 1754,
@@ -71,7 +75,7 @@ export const BRANDING_TEMPLATES: BrandingTemplateMeta[] = [
     category: "vestuario",
     title: "Estampa Costas (Camiseta / Colete)",
     shortTitle: "Costas Camiseta",
-    subtitle: "Serigrafia / DTF 300 DPI com Código e QR gigante",
+    subtitle: "Serigrafia / DTF 300 DPI com ID e QR gigante",
     formatTag: "300 DPI Costas",
     width: 1240,
     height: 1754,
@@ -120,6 +124,7 @@ export const BRANDING_TEMPLATES: BrandingTemplateMeta[] = [
 
 export interface AgentBrandingKitViewProps {
   isConnected: boolean;
+  address?: string;
   loadingProfile: boolean;
   dbRecordFound: boolean;
   profile: AgentBrandingProfile;
@@ -128,8 +133,10 @@ export interface AgentBrandingKitViewProps {
   setSelectedTemplate: (tpl: BrandingKitTemplate) => void;
   activeCategory: BrandingCategory | "todos";
   setActiveCategory: (cat: BrandingCategory | "todos") => void;
-  qrDataUrl: string;
-  qrUrl: string;
+  qrImageUrl: string;
+  tokenStatuses: TokenStatusMap;
+  pricesUsd: Record<EpayAssetSymbol, number>;
+  activeAssetsLine: string;
   exporting: boolean;
   copiedCode: boolean;
   handleCopyCode: () => void;

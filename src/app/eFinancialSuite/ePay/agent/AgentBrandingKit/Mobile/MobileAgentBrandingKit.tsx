@@ -14,12 +14,15 @@ import {
   FileSpreadsheet,
   FolderArchive,
   Layers,
+  Loader2,
   Megaphone,
+  PauseCircle,
   Shirt,
   Sparkles,
   Store,
   Wallet,
 } from "lucide-react";
+import { EpayAssetSymbol } from "@/hooks/ePayAgentSystem/useEpayAgentSystem";
 import {
   AgentBrandingKitViewProps,
   BRANDING_TEMPLATES,
@@ -32,13 +35,16 @@ export default function MobileAgentBrandingKit(
 ) {
   const {
     isConnected,
+    address,
     loadingProfile,
     dbRecordFound,
     profile,
     setProfile,
     selectedTemplate,
     setSelectedTemplate,
-    qrDataUrl,
+    qrImageUrl,
+    tokenStatuses,
+    pricesUsd,
     exporting,
     copiedCode,
     handleCopyCode,
@@ -68,9 +74,20 @@ export default function MobileAgentBrandingKit(
     }
   };
 
+  const assetsMeta: {
+    id: EpayAssetSymbol;
+    label: string;
+    icon: string;
+    decimals: number;
+  }[] = [
+    { id: "EUSD", label: "eDollar", icon: "/crypto/edollar.png", decimals: 2 },
+    { id: "USDT", label: "USDT", icon: "/crypto/usdt2.png", decimals: 4 },
+    { id: "ECOIN", label: "eCoin", icon: "/crypto/ecoin1.png", decimals: 6 },
+    { id: "BNB", label: "BNB", icon: "/crypto/bnb.png", decimals: 2 },
+  ];
+
   return (
     <div className="min-h-screen bg-[#020813] text-slate-100 px-4 py-5 pb-24 space-y-4">
-      {/* Cabeçalho Mobile */}
       <div className="flex items-center justify-between gap-2">
         <Link
           href="/eFinancialSuite/ePay/agent"
@@ -94,7 +111,7 @@ export default function MobileAgentBrandingKit(
                 {loadingProfile
                   ? "Sincronizando..."
                   : dbRecordFound
-                  ? "Supabase OK"
+                  ? profile.agentId
                   : "Carteira"}
               </span>
             )}
@@ -104,12 +121,12 @@ export default function MobileAgentBrandingKit(
           </h1>
         </div>
 
-        {!isConnected ? (
+        {!isConnected || !address ? (
           <div className="rounded-2xl bg-[#040b14] border border-amber-500/30 p-6 text-center space-y-3">
             <Wallet className="w-9 h-9 text-amber-400 mx-auto" />
             <p className="text-xs font-bold text-slate-300">
-              Conecte a sua carteira para carregar o seu Código e Nome do
-              Supabase e baixar os materiais em PDF ou PNG.
+              Conecte a carteira do Agente primeiro para exibir o seu Código,
+              Estabelecimento e QR Code Blockchain para download.
             </p>
             <div className="flex justify-center">
               <ConnectButton />
@@ -117,7 +134,6 @@ export default function MobileAgentBrandingKit(
           </div>
         ) : (
           <>
-            {/* Carrossel / Grid Compacto dos 8 Templates */}
             <div className="grid grid-cols-2 gap-2">
               {BRANDING_TEMPLATES.map((tpl) => {
                 const Icon = getIcon(tpl.id);
@@ -140,7 +156,6 @@ export default function MobileAgentBrandingKit(
               })}
             </div>
 
-            {/* Dados do Agente */}
             <div className="rounded-2xl bg-[#040b14] border border-slate-800 p-3 space-y-2">
               <select
                 value={profile.roleLabel}
@@ -159,14 +174,14 @@ export default function MobileAgentBrandingKit(
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="text"
-                  value={profile.agentCode}
+                  value={profile.agentId}
                   onChange={(e) =>
                     setProfile((prev) => ({
                       ...prev,
-                      agentCode: e.target.value.toUpperCase(),
+                      agentId: e.target.value.toUpperCase(),
                     }))
                   }
-                  placeholder="Código"
+                  placeholder="ID Agente"
                   className="h-9 px-3 rounded-xl bg-[#0b1726] border border-slate-800 text-xs font-mono font-black text-amber-300 uppercase"
                 />
                 <input
@@ -182,19 +197,58 @@ export default function MobileAgentBrandingKit(
 
               <input
                 type="text"
-                value={profile.displayName}
+                value={profile.tradingName}
                 onChange={(e) =>
                   setProfile((prev) => ({
                     ...prev,
-                    displayName: e.target.value,
+                    tradingName: e.target.value,
                   }))
                 }
-                placeholder="Nome da Banca / Agente"
+                placeholder="Nome Comercial / Estabelecimento"
                 className="w-full h-9 px-3 rounded-xl bg-[#0b1726] border border-slate-800 text-xs font-bold text-white"
               />
+
+              {/* Status On-Chain das Moedas no Mobile */}
+              <div className="grid grid-cols-2 gap-1.5 pt-1">
+                {assetsMeta.map((item) => {
+                  const paused = !(tokenStatuses?.[item.id] ?? true);
+                  const price = pricesUsd?.[item.id] ?? 0;
+                  return (
+                    <div
+                      key={item.id}
+                      className={`px-2 py-1.5 rounded-lg border flex items-center justify-between ${
+                        paused
+                          ? "bg-[#080d16] border-rose-500/30 text-slate-500"
+                          : "bg-[#0b1726] border-emerald-500/30 text-emerald-300"
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <img
+                          src={item.icon}
+                          alt={item.label}
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).src =
+                              "/crypto/usdt2.png";
+                          }}
+                          className="w-4 h-4 rounded-full object-contain shrink-0"
+                        />
+                        <span className="text-[10px] font-black text-white truncate">
+                          {item.label}
+                        </span>
+                      </div>
+                      {paused ? (
+                        <PauseCircle className="w-3 h-3 text-rose-400 shrink-0" />
+                      ) : (
+                        <span className="text-[9px] font-mono text-emerald-400">
+                          ${Number(price).toFixed(item.decimals)}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
-            {/* Pré-visualização */}
             <div className="rounded-2xl overflow-hidden border-2 border-emerald-500/60 bg-[#05101f]">
               <div className="bg-gradient-to-r from-emerald-600 to-teal-600 px-3 py-2 text-center">
                 <div className="text-xs font-black text-white">
@@ -219,26 +273,26 @@ export default function MobileAgentBrandingKit(
                     CÓDIGO DO AGENTE
                   </div>
                   <div className="font-mono text-lg font-black text-slate-950">
-                    {profile.agentCode || "EPAY01"}
+                    {profile.agentId}
                   </div>
                 </div>
 
                 <div className="bg-white border-2 border-emerald-500 rounded-xl py-1.5 px-2 text-center">
                   <div className="text-[8px] font-black text-slate-500 uppercase">
-                    NOME DO AGENTE
+                    ESTABELECIMENTO
                   </div>
                   <div className="text-xs font-black uppercase text-slate-950 truncate">
-                    {profile.displayName || "Agente Credenciado ePay"}
+                    {profile.tradingName}
                   </div>
                 </div>
 
-                {selectedTemplate !== "tshirt_front_cap" && qrDataUrl && (
+                {selectedTemplate !== "tshirt_front_cap" && qrImageUrl && (
                   <div className="flex justify-center pt-1">
-                    <div className="p-2 bg-white rounded-xl border-2 border-emerald-500">
+                    <div className="p-2 bg-[#040b14] rounded-xl border-2 border-emerald-500">
                       <img
-                        src={qrDataUrl}
-                        alt="QR Code Oficial"
-                        className="w-32 h-32 object-contain"
+                        src={qrImageUrl}
+                        alt={`QR Code ${profile.agentId}`}
+                        className="w-32 h-32 object-contain rounded-lg"
                       />
                     </div>
                   </div>
@@ -246,11 +300,10 @@ export default function MobileAgentBrandingKit(
               </div>
             </div>
 
-            {/* Botões de Download Mobile (PDF, PNG & Pacote Completo) */}
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                disabled={exporting || !qrDataUrl}
+                disabled={exporting || !qrImageUrl}
                 onClick={() => void handleDownloadPdf()}
                 className="h-11 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-black flex items-center justify-center gap-1.5"
               >
@@ -260,7 +313,7 @@ export default function MobileAgentBrandingKit(
 
               <button
                 type="button"
-                disabled={exporting || !qrDataUrl}
+                disabled={exporting || !qrImageUrl}
                 onClick={() => void handleDownloadPng()}
                 className="h-11 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 text-xs font-black flex items-center justify-center gap-1.5"
               >
@@ -271,11 +324,15 @@ export default function MobileAgentBrandingKit(
 
             <button
               type="button"
-              disabled={exporting || !qrDataUrl}
+              disabled={exporting || !qrImageUrl}
               onClick={() => void handleDownloadFullPackPdf()}
               className="w-full h-11 rounded-xl bg-amber-400 text-slate-950 text-xs font-black flex items-center justify-center gap-2"
             >
-              <FolderArchive className="w-4 h-4" />
+              {exporting ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <FolderArchive className="w-4 h-4" />
+              )}
               <span>Baixar Kit Completo (8 Peças em PDF)</span>
             </button>
 
@@ -287,12 +344,12 @@ export default function MobileAgentBrandingKit(
               {copiedCode ? (
                 <>
                   <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  <span className="text-emerald-400">Código Copiado!</span>
+                  <span className="text-emerald-400">ID Copiado!</span>
                 </>
               ) : (
                 <>
                   <Copy className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Copiar Código ({profile.agentCode})</span>
+                  <span>Copiar ID ({profile.agentId})</span>
                 </>
               )}
             </button>

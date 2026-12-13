@@ -25,10 +25,30 @@ function drawRoundRect(
   ctx.closePath();
 }
 
+async function loadQrImageElement(qrImageUrl: string): Promise<HTMLImageElement | null> {
+  if (!qrImageUrl) return null;
+  try {
+    const response = await fetch(qrImageUrl);
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error("Falha ao carregar QR"));
+      img.src = objectUrl;
+    });
+    return img;
+  } catch {
+    return null;
+  }
+}
+
 export async function renderBrandingCanvas(
   template: BrandingKitTemplate,
   profile: AgentBrandingProfile,
-  qrDataUrl: string
+  qrImageUrl: string,
+  activeAssetsLine: string
 ): Promise<HTMLCanvasElement> {
   const meta =
     BRANDING_TEMPLATES.find((t) => t.id === template) || BRANDING_TEMPLATES[0];
@@ -38,27 +58,19 @@ export async function renderBrandingCanvas(
   canvas.height = meta.height;
   const ctx = canvas.getContext("2d")!;
 
-  const qrImg = new Image();
-  if (qrDataUrl) {
-    qrImg.src = qrDataUrl;
-    await new Promise<void>((resolve) => {
-      if (qrImg.complete) resolve();
-      else qrImg.onload = () => resolve();
-    });
-  }
+  const qrImg = await loadQrImageElement(qrImageUrl);
 
-  const codeText = (profile.agentCode || "EPAY01").toUpperCase();
+  const codeText = (profile.agentId || "ID EM VERIFICAÇÃO").toUpperCase();
   const nameText = (
-    profile.displayName ||
-    profile.fullName ||
-    "AGENTE CREDENCIADO EPAY"
+    profile.tradingName || "AGENTE CREDENCIADO EPAY"
   ).toUpperCase();
   const locationText = [profile.city, profile.province]
     .filter(Boolean)
     .join(" • ")
     .toUpperCase();
+  const assetsFooter = activeAssetsLine || "E-USD • USDT • eCoin • BNB";
 
-  // 1. PLACA DE BALCÃO / CAVALETE (ESTILO E-MOLA / M-PESA ALTO CONTRASTE)
+  // 1. PLACA DE BALCÃO / CAVALETE (ALTO CONTRASTE)
   if (template === "counter_plaque") {
     ctx.fillStyle = "#040d1a";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -95,7 +107,7 @@ export async function renderBrandingCanvas(
     ctx.textAlign = "left";
     ctx.fillText("CÓDIGO DO AGENTE", 90, 318);
 
-    drawRoundRect(80, 338, canvas.width - 160, 155, 24);
+    drawRoundRect(ctx, 80, 338, canvas.width - 160, 155, 24);
     ctx.fillStyle = "#ffffff";
     ctx.fill();
     ctx.lineWidth = 6;
@@ -110,9 +122,9 @@ export async function renderBrandingCanvas(
     ctx.fillStyle = "#94a3b8";
     ctx.font = "900 32px Arial, sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText("NOME DO AGENTE / BANCA", 90, 558);
+    ctx.fillText("NOME DO AGENTE / ESTABELECIMENTO", 90, 558);
 
-    drawRoundRect(80, 578, canvas.width - 160, 130, 24);
+    drawRoundRect(ctx, 80, 578, canvas.width - 160, 130, 24);
     ctx.fillStyle = "#ffffff";
     ctx.fill();
     ctx.lineWidth = 5;
@@ -125,14 +137,14 @@ export async function renderBrandingCanvas(
     ctx.textAlign = "center";
     ctx.fillText(nameText, canvas.width / 2, 660);
 
-    drawRoundRect(310, 755, 620, 620, 36);
-    ctx.fillStyle = "#ffffff";
+    drawRoundRect(ctx, 310, 755, 620, 620, 36);
+    ctx.fillStyle = "#040b14";
     ctx.fill();
     ctx.lineWidth = 10;
     ctx.strokeStyle = "#10b981";
     ctx.stroke();
 
-    if (qrDataUrl) {
+    if (qrImg) {
       ctx.drawImage(qrImg, 345, 790, 550, 550);
     }
 
@@ -144,7 +156,7 @@ export async function renderBrandingCanvas(
       1445
     );
 
-    drawRoundRect(80, 1485, canvas.width - 160, 195, 24);
+    drawRoundRect(ctx, 80, 1485, canvas.width - 160, 195, 24);
     ctx.fillStyle = "#0b1726";
     ctx.fill();
     ctx.lineWidth = 2;
@@ -152,14 +164,14 @@ export async function renderBrandingCanvas(
     ctx.stroke();
 
     ctx.fillStyle = "#fbbf24";
-    ctx.font = "900 34px Arial, sans-serif";
+    ctx.font = "900 32px Arial, sans-serif";
     ctx.fillText(
-      "ACEITAMOS:  E-USD (eDollar)  •  USDT  •  eCoin  •  BNB",
+      `MOEDAS ATIVAS:  ${assetsFooter}`,
       canvas.width / 2,
       1548
     );
 
-    ctx.fillStyle = "#94a3b8";
+    ctx.fillStyle = "#34d399";
     ctx.font = "700 24px Courier New, monospace";
     ctx.fillText(
       `CARTEIRA BSC: ${profile.walletAddress || "0x..."}`,
@@ -170,19 +182,18 @@ export async function renderBrandingCanvas(
     ctx.fillStyle = "#64748b";
     ctx.font = "700 24px Arial, sans-serif";
     ctx.fillText(
-      `${locationText}  |  EDENKINGDOM FINANCIAL SUITE (ePay)`,
+      `${locationText || "EDENKINGDOM"}  |  EDENKINGDOM FINANCIAL SUITE (ePay)`,
       canvas.width / 2,
       1650
     );
     return canvas;
   }
 
-  // 2. TABELA DE TARIFÁRIO OFICIAL ePay (ESTILO CARTAZ DE PAREDE E-MOLA)
+  // 2. TABELA DE TARIFÁRIO OFICIAL ePay
   if (template === "tariff_poster") {
     ctx.fillStyle = "#f8fafc";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Cabeçalho Verde Esmeralda + Dourado
     ctx.fillStyle = "#042f2e";
     ctx.fillRect(0, 0, canvas.width, 210);
     ctx.fillStyle = "#10b981";
@@ -194,7 +205,7 @@ export async function renderBrandingCanvas(
     ctx.fillText("TARIFÁRIO OFICIAL", 75, 115);
 
     ctx.fillStyle = "#34d399";
-    ctx.font = "900 32px Arial, sans-serif";
+    ctx.font = "900 30px Arial, sans-serif";
     ctx.fillText("TABELA DE SERVIÇOS & COMISSÕES • AGENTE ePay", 75, 168);
 
     ctx.fillStyle = "#fbbf24";
@@ -202,7 +213,6 @@ export async function renderBrandingCanvas(
     ctx.textAlign = "right";
     ctx.fillText("ePay", canvas.width - 75, 130);
 
-    // Cabeçalho da Tabela
     const tableX = 65;
     const tableW = canvas.width - 130;
     ctx.fillStyle = "#059669";
@@ -213,7 +223,7 @@ export async function renderBrandingCanvas(
     ctx.textAlign = "left";
     ctx.fillText("OPERAÇÃO / SERVIÇO", tableX + 28, 308);
     ctx.textAlign = "center";
-    ctx.fillText("LIMITE (MZN)", tableX + 660, 308);
+    ctx.fillText("LIMITE", tableX + 660, 308);
     ctx.textAlign = "right";
     ctx.fillText("TARIFA CLIENTE", tableX + tableW - 28, 308);
 
@@ -225,8 +235,8 @@ export async function renderBrandingCanvas(
       ["Levantamento (Cash-Out) Faixa 2", "2.501 a 10.000 MT", "45 MT"],
       ["Levantamento (Cash-Out) Faixa 3", "10.001 a 50.000 MT", "120 MT"],
       ["Levantamento (Cash-Out) Faixa 4", "50.001 a 250.000 MT", "0.5%"],
-      ["Conversão Instantânea E-USD / USDT", "Ilimitado On-Chain", "0.5% Rede"],
-      ["Compra & Venda de eCoin / BNB", "Ilimitado On-Chain", "Taxa DEX"],
+      ["Liquidação On-Chain (E-USD / USDT)", "Ilimitado BEP-20", "0.5% Rede"],
+      ["Compra & Venda de eCoin / BNB", "Ilimitado BEP-20", "Taxa DEX"],
       ["Remessas Internacionais (E-USD)", "Global 24/7", "GRÁTIS"],
     ];
 
@@ -255,17 +265,16 @@ export async function renderBrandingCanvas(
       ctx.fillText(row[2], tableX + tableW - 28, y + 58);
     });
 
-    // Cartão de Identificação do Agente no Rodapé do Tarifário
-    drawRoundRect(tableX, 1345, tableW, 335, 28);
+    drawRoundRect(ctx, tableX, 1345, tableW, 335, 28);
     ctx.fillStyle = "#040d1a";
     ctx.fill();
     ctx.lineWidth = 6;
     ctx.strokeStyle = "#10b981";
     ctx.stroke();
 
-    if (qrDataUrl) {
-      drawRoundRect(tableX + 35, 1380, 265, 265, 20);
-      ctx.fillStyle = "#ffffff";
+    if (qrImg) {
+      drawRoundRect(ctx, tableX + 35, 1380, 265, 265, 20);
+      ctx.fillStyle = "#040b14";
       ctx.fill();
       ctx.drawImage(qrImg, tableX + 48, 1393, 239, 239);
     }
@@ -277,29 +286,28 @@ export async function renderBrandingCanvas(
 
     ctx.fillStyle = "#fbbf24";
     ctx.font = "900 54px Courier New, monospace";
-    ctx.fillText(`CÓDIGO: ${codeText}`, tableX + 335, 1500);
+    ctx.fillText(`ID: ${codeText}`, tableX + 335, 1500);
 
     ctx.fillStyle = "#ffffff";
     ctx.font = "900 34px Arial, sans-serif";
     ctx.fillText(nameText, tableX + 335, 1560);
 
     ctx.fillStyle = "#94a3b8";
-    ctx.font = "700 26px Arial, sans-serif";
+    ctx.font = "700 24px Arial, sans-serif";
     ctx.fillText(
-      `${locationText}${profile.phone ? ` • TEL: ${profile.phone}` : ""}`,
+      `${locationText || "EDENKINGDOM"}${profile.phone ? ` • TEL: ${profile.phone}` : ""}`,
       tableX + 335,
       1615
     );
     return canvas;
   }
 
-  // 3. CARTAZ EDUCATIVO "O QUE É ePay?" (ESTILO POSTER PROMOCIONAL E-MOLA)
+  // 3. CARTAZ EDUCATIVO "O QUE É ePay?"
   if (template === "what_is_epay") {
     ctx.fillStyle = "#04101f";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Faixa Laranja/Dourada superior estilo campanha popular
-    drawRoundRect(0, 60, 820, 175, 24);
+    drawRoundRect(ctx, 0, 60, 820, 175, 24);
     ctx.fillStyle = "#f59e0b";
     ctx.fill();
 
@@ -316,8 +324,7 @@ export async function renderBrandingCanvas(
     ctx.font = "700 24px Arial, sans-serif";
     ctx.fillText("EDENKINGDOM SUITE", canvas.width - 75, 195);
 
-    // Bloco Principal Verde Esmeralda com Lista de Benefícios
-    drawRoundRect(65, 285, canvas.width - 130, 810, 36);
+    drawRoundRect(ctx, 65, 285, canvas.width - 130, 810, 36);
     ctx.fillStyle = "#064e3b";
     ctx.fill();
     ctx.lineWidth = 6;
@@ -327,16 +334,12 @@ export async function renderBrandingCanvas(
     ctx.fillStyle = "#ffffff";
     ctx.font = "900 42px Arial, sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText(
-      "A carteira digital híbrida da EdenKingDom",
-      115,
-      368
-    );
+    ctx.fillText("A carteira digital híbrida da EdenKingDom", 115, 368);
     ctx.fillText("que te permite aqui no Agente:", 115, 422);
 
     const benefits = [
-      "Depositar Meticais e receber E-USD na hora",
-      "Levantar dinheiro vivo (MZN) sem burocracia",
+      "Depositar moeda local e receber saldo digital na hora",
+      "Levantar dinheiro vivo sem burocracia",
       "Pagar compras e serviços via QR Code",
       "Guardar poupança protegida em Dólar Digital",
       "Enviar e receber valores 24/7 sem filas",
@@ -349,16 +352,15 @@ export async function renderBrandingCanvas(
       ctx.fillText("✓", 115, y);
 
       ctx.fillStyle = "#f8fafc";
-      ctx.font = "700 34px Arial, sans-serif";
+      ctx.font = "700 32px Arial, sans-serif";
       ctx.fillText(item, 175, y);
     });
 
-    // Bloco Inferior com Dados Reais do Agente Local
-    drawRoundRect(65, 1140, canvas.width - 130, 540, 36);
+    drawRoundRect(ctx, 65, 1140, canvas.width - 130, 540, 36);
     ctx.fillStyle = "#ffffff";
     ctx.fill();
 
-    if (qrDataUrl) {
+    if (qrImg) {
       ctx.drawImage(qrImg, 110, 1205, 410, 410);
     }
 
@@ -378,7 +380,7 @@ export async function renderBrandingCanvas(
     ctx.font = "700 28px Arial, sans-serif";
     ctx.fillText(locationText, 560, 1485);
 
-    drawRoundRect(560, 1525, 560, 82, 18);
+    drawRoundRect(ctx, 560, 1525, 560, 82, 18);
     ctx.fillStyle = "#020617";
     ctx.fill();
     ctx.fillStyle = "#fbbf24";
@@ -388,7 +390,7 @@ export async function renderBrandingCanvas(
     return canvas;
   }
 
-  // 4. BANNER "DEPOSITA E LEVANTA AQUI" (VITRINE / REDES SOCIAIS)
+  // 4. BANNER "DEPOSITA E LEVANTA AQUI"
   if (template === "deposit_withdraw_banner") {
     const bgGrad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
     bgGrad.addColorStop(0, "#022c22");
@@ -416,8 +418,7 @@ export async function renderBrandingCanvas(
       465
     );
 
-    // Cartão Branco Central com QR Code + Código do Agente
-    drawRoundRect(160, 535, canvas.width - 320, 960, 44);
+    drawRoundRect(ctx, 160, 535, canvas.width - 320, 960, 44);
     ctx.fillStyle = "#ffffff";
     ctx.fill();
     ctx.lineWidth = 10;
@@ -428,11 +429,11 @@ export async function renderBrandingCanvas(
     ctx.font = "900 36px Arial, sans-serif";
     ctx.fillText(profile.roleLabel, canvas.width / 2, 615);
 
-    if (qrDataUrl) {
+    if (qrImg) {
       ctx.drawImage(qrImg, 345, 650, 550, 550);
     }
 
-    drawRoundRect(230, 1230, canvas.width - 460, 120, 22);
+    drawRoundRect(ctx, 230, 1230, canvas.width - 460, 120, 22);
     ctx.fillStyle = "#020617";
     ctx.fill();
     ctx.fillStyle = "#fbbf24";
@@ -448,12 +449,8 @@ export async function renderBrandingCanvas(
     ctx.fillText(locationText, canvas.width / 2, 1465);
 
     ctx.fillStyle = "#ffffff";
-    ctx.font = "900 34px Arial, sans-serif";
-    ctx.fillText(
-      "E-USD  •  USDT  •  eCoin  •  BNB  •  MZN",
-      canvas.width / 2,
-      1605
-    );
+    ctx.font = "900 32px Arial, sans-serif";
+    ctx.fillText(assetsFooter, canvas.width / 2, 1605);
     ctx.fillStyle = "#94a3b8";
     ctx.font = "700 26px Arial, sans-serif";
     ctx.fillText("efte.edenkingdom.org", canvas.width / 2, 1665);
@@ -461,7 +458,7 @@ export async function renderBrandingCanvas(
     return canvas;
   }
 
-  // 5. PAINEL / LONA DE PAREDE REPETIDO (STEP & REPEAT BACKDROP)
+  // 5. PAINEL / LONA DE PAREDE REPETIDO
   if (template === "step_repeat_backdrop") {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -501,17 +498,16 @@ export async function renderBrandingCanvas(
       }
     }
 
-    // Faixa central institucional com QR e Nome do Agente
-    drawRoundRect(520, 350, 880, 380, 36);
+    drawRoundRect(ctx, 520, 350, 880, 380, 36);
     ctx.fillStyle = "#020617";
     ctx.fill();
     ctx.lineWidth = 8;
     ctx.strokeStyle = "#fbbf24";
     ctx.stroke();
 
-    if (qrDataUrl) {
-      drawRoundRect(560, 395, 290, 290, 20);
-      ctx.fillStyle = "#ffffff";
+    if (qrImg) {
+      drawRoundRect(ctx, 560, 395, 290, 290, 20);
+      ctx.fillStyle = "#040b14";
       ctx.fill();
       ctx.drawImage(qrImg, 575, 410, 260, 260);
     }
@@ -536,12 +532,12 @@ export async function renderBrandingCanvas(
     return canvas;
   }
 
-  // 6. ESTAMPA COSTAS DA CAMISETA / COLETE (300 DPI)
+  // 6. ESTAMPA COSTAS DA CAMISETA / COLETE
   if (template === "tshirt_back") {
     ctx.fillStyle = "#020617";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    drawRoundRect(50, 50, canvas.width - 100, canvas.height - 100, 40);
+    drawRoundRect(ctx, 50, 50, canvas.width - 100, canvas.height - 100, 40);
     ctx.lineWidth = 8;
     ctx.strokeStyle = "#10b981";
     ctx.stroke();
@@ -555,17 +551,20 @@ export async function renderBrandingCanvas(
     ctx.font = "900 54px Arial, sans-serif";
     ctx.fillText(profile.roleLabel, canvas.width / 2, 265);
 
-    drawRoundRect(130, 320, canvas.width - 260, 170, 28);
+    drawRoundRect(ctx, 130, 320, canvas.width - 260, 170, 28);
     ctx.fillStyle = "#ffffff";
     ctx.fill();
     ctx.fillStyle = "#020617";
     ctx.font = "900 96px Courier New, monospace";
     ctx.fillText(`ID: ${codeText}`, canvas.width / 2, 435);
 
-    drawRoundRect(270, 540, 700, 700, 36);
-    ctx.fillStyle = "#ffffff";
+    drawRoundRect(ctx, 270, 540, 700, 700, 36);
+    ctx.fillStyle = "#040b14";
     ctx.fill();
-    if (qrDataUrl) {
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = "#10b981";
+    ctx.stroke();
+    if (qrImg) {
       ctx.drawImage(qrImg, 305, 575, 630, 630);
     }
 
@@ -578,9 +577,9 @@ export async function renderBrandingCanvas(
     ctx.fillText(nameText, canvas.width / 2, 1425);
 
     ctx.fillStyle = "#fbbf24";
-    ctx.font = "800 34px Arial, sans-serif";
+    ctx.font = "800 32px Arial, sans-serif";
     ctx.fillText(
-      "E-USD • USDT • eCoin • BNB  |  DINHEIRO NA HORA",
+      `${assetsFooter}  |  DINHEIRO NA HORA`,
       canvas.width / 2,
       1510
     );
@@ -596,7 +595,7 @@ export async function renderBrandingCanvas(
     ctx.fillStyle = "#020617";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    drawRoundRect(80, 80, canvas.width - 160, canvas.height - 160, 60);
+    drawRoundRect(ctx, 80, 80, canvas.width - 160, canvas.height - 160, 60);
     ctx.fillStyle = "#07111e";
     ctx.fill();
     ctx.lineWidth = 12;
@@ -619,7 +618,7 @@ export async function renderBrandingCanvas(
     ctx.font = "900 50px Arial, sans-serif";
     ctx.fillText(profile.roleLabel, canvas.width / 2, 480);
 
-    drawRoundRect(200, 560, 800, 170, 30);
+    drawRoundRect(ctx, 200, 560, 800, 170, 30);
     ctx.fillStyle = "#ffffff";
     ctx.fill();
     ctx.fillStyle = "#020617";
@@ -640,14 +639,14 @@ export async function renderBrandingCanvas(
   ctx.fillStyle = "#07111e";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  drawRoundRect(90, 70, canvas.width - 180, canvas.height - 140, 44);
+  drawRoundRect(ctx, 90, 70, canvas.width - 180, canvas.height - 140, 44);
   ctx.fillStyle = "#0b1726";
   ctx.fill();
   ctx.lineWidth = 8;
   ctx.strokeStyle = "#f59e0b";
   ctx.stroke();
 
-  drawRoundRect(canvas.width / 2 - 110, 115, 220, 32, 16);
+  drawRoundRect(ctx, canvas.width / 2 - 110, 115, 220, 32, 16);
   ctx.fillStyle = "#020617";
   ctx.fill();
 
@@ -660,14 +659,17 @@ export async function renderBrandingCanvas(
   ctx.font = "900 44px Arial, sans-serif";
   ctx.fillText(profile.roleLabel, canvas.width / 2, 315);
 
-  drawRoundRect(320, 380, 600, 600, 32);
-  ctx.fillStyle = "#ffffff";
+  drawRoundRect(ctx, 320, 380, 600, 600, 32);
+  ctx.fillStyle = "#040b14";
   ctx.fill();
-  if (qrDataUrl) {
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = "#10b981";
+  ctx.stroke();
+  if (qrImg) {
     ctx.drawImage(qrImg, 355, 415, 530, 530);
   }
 
-  drawRoundRect(180, 1040, canvas.width - 360, 145, 24);
+  drawRoundRect(ctx, 180, 1040, canvas.width - 360, 145, 24);
   ctx.fillStyle = "#ffffff";
   ctx.fill();
   ctx.fillStyle = "#020617";

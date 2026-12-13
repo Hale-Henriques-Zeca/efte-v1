@@ -3,7 +3,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useAccount } from "wagmi";
 import { createClient } from "@supabase/supabase-js";
-import QRCode from "qrcode";
+import { useEpayMerchant } from "@/hooks/ePayMerchant/useEpayMerchant";
+import { EpayAssetSymbol } from "@/hooks/ePayAgentSystem/useEpayAgentSystem";
 import DesktopAgentBrandingKit from "../Desktop/DesktopAgentBrandingKit";
 import MobileAgentBrandingKit from "../Mobile/MobileAgentBrandingKit";
 import {
@@ -20,8 +21,29 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
 
+const DEFAULT_TOKEN_STATUSES: Record<EpayAssetSymbol, boolean> = {
+  EUSD: true,
+  USDT: true,
+  ECOIN: true,
+  BNB: true,
+};
+
+const DEFAULT_PRICES_USD: Record<EpayAssetSymbol, number> = {
+  EUSD: 1,
+  USDT: 1,
+  ECOIN: 0,
+  BNB: 0,
+};
+
 export default function AgentBrandingKit() {
   const { address, isConnected } = useAccount();
+  const merchantHook = useEpayMerchant() as {
+    tokenStatuses?: Record<EpayAssetSymbol, boolean>;
+    pricesUsd?: Record<EpayAssetSymbol, number>;
+  };
+
+  const tokenStatuses = merchantHook?.tokenStatuses ?? DEFAULT_TOKEN_STATUSES;
+  const pricesUsd = merchantHook?.pricesUsd ?? DEFAULT_PRICES_USD;
 
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [dbRecordFound, setDbRecordFound] = useState(false);
@@ -30,14 +52,12 @@ export default function AgentBrandingKit() {
   const [activeCategory, setActiveCategory] = useState<
     BrandingCategory | "todos"
   >("todos");
-  const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [exporting, setExporting] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
   const [profile, setProfile] = useState<AgentBrandingProfile>({
-    agentCode: "",
-    displayName: "",
-    fullName: "",
+    agentId: "",
+    tradingName: "",
     city: "",
     province: "",
     phone: "",
@@ -46,73 +66,59 @@ export default function AgentBrandingKit() {
     isVerified: false,
   });
 
-  // Carrega dados reais da carteira conectada a partir da base de dados Supabase
+  // Carrega dados reais de epay_agents (sincronizado com AgentQrPassport)
   useEffect(() => {
     let active = true;
 
-    async function fetchSupabaseAgent() {
-      if (!address) {
+    async function loadConnectedAgent() {
+      if (!address || !isConnected) {
         setDbRecordFound(false);
-        setProfile((prev) => ({
-          ...prev,
-          agentCode: "",
-          displayName: "",
-          fullName: "",
+        setProfile({
+          agentId: "",
+          tradingName: "",
+          city: "",
+          province: "",
+          phone: "",
           walletAddress: "",
+          roleLabel: "AGENTE OFICIAL ePay",
           isVerified: false,
-        }));
+        });
         return;
       }
 
       setLoadingProfile(true);
       try {
-        // 1. Consulta tabela epay_agents
-        const { data: agentData } = await supabase
+        const { data } = await supabase
           .from("epay_agents")
-          .select("*")
-          .ilike("wallet_address", address)
-          .maybeSingle();
-
-        // 2. Verifica também se é Agent Leader em epay_agent_leaders (caso exista)
-        const { data: leaderData } = await supabase
-          .from("epay_agent_leaders")
           .select("*")
           .ilike("wallet_address", address)
           .maybeSingle();
 
         if (!active) return;
 
-        const record = agentData || leaderData;
-        if (record) {
+        if (data) {
           setDbRecordFound(true);
           setProfile({
-            agentCode: (
-              record.agent_code ||
-              record.leader_code ||
-              `AG-${address.slice(2, 8)}`
-            ).toUpperCase(),
-            displayName:
-              record.business_name ||
-              record.banca_name ||
-              record.full_name ||
-              "Agente Credenciado ePay",
-            fullName: record.full_name || record.business_name || "",
-            city: record.city || "Nhamatanda",
-            province: record.province || "Sofala",
-            phone: record.phone || record.whatsapp || "",
-            walletAddress: record.wallet_address || address,
-            roleLabel: leaderData
-              ? "AGENT LEADER ePay"
-              : "AGENTE OFICIAL ePay",
-            isVerified: Boolean(record.is_active ?? record.verified ?? true),
+            agentId: (data.agent_id || "ID EM VERIFICAÇÃO").toUpperCase(),
+            tradingName:
+              data.trading_name ||
+              `AGENTE ${address.slice(0, 6)}...${address.slice(-4)}`,
+            city: data.city || "",
+            province: data.province || "",
+            phone: data.phone || data.whatsapp || "",
+            walletAddress: data.wallet_address || address,
+            roleLabel:
+              data.role === "leader" || data.is_leader
+                ? "AGENT LEADER ePay"
+                : "AGENTE OFICIAL ePay",
+            isVerified: Boolean(data.is_active ?? true),
           });
         } else {
           setDbRecordFound(false);
           setProfile({
-            agentCode: `AG-${address.slice(2, 8).toUpperCase()}`,
-            displayName: "Banca Oficial ePay",
-            fullName: "",
-            city: "Moçambique",
+            agentId: "ID EM VERIFICAÇÃO",
+            tradingName: `AGENTE ${address.slice(0, 6)}...${address.slice(-4)}`,
+            city: "",
             province: "",
             phone: "",
             walletAddress: address,
@@ -125,56 +131,61 @@ export default function AgentBrandingKit() {
       }
     }
 
-    void fetchSupabaseAgent();
+    void loadConnectedAgent();
     return () => {
       active = false;
     };
-  }, [address]);
+  }, [address, isConnected]);
 
-  const qrUrl = useMemo(() => {
-    const code = encodeURIComponent(profile.agentCode || "EPAY");
-    const wallet = encodeURIComponent(profile.walletAddress || "");
-    return `https://efte.edenkingdom.org/eFinancialSuite/ePay/agent/withdraw?agent=${code}&wallet=${wallet}`;
-  }, [profile.agentCode, profile.walletAddress]);
+  // QR Code no formato puro Blockchain (address) igual ao AgentQrPassport
+  const qrPayload = isConnected && address ? address : "";
+  const qrImageUrl = useMemo(() => {
+    if (!qrPayload) return "";
+    return `https://api.qrserver.com/v1/create-qr-code/?size=420x420&margin=12&bgcolor=040b14&color=10b981&data=${encodeURIComponent(
+      qrPayload
+    )}`;
+  }, [qrPayload]);
 
-  useEffect(() => {
-    let mounted = true;
-    QRCode.toDataURL(qrUrl, {
-      width: 720,
-      margin: 2,
-      errorCorrectionLevel: "H",
-      color: {
-        dark: "#020617",
-        light: "#ffffff",
-      },
-    })
-      .then((url) => {
-        if (mounted) setQrDataUrl(url);
-      })
-      .catch(() => {});
-
-    return () => {
-      mounted = false;
-    };
-  }, [qrUrl]);
+  // Lista dinâmica das moedas ativas vinda do hook on-chain
+  const activeAssetsLine = useMemo(() => {
+    const order: { id: EpayAssetSymbol; label: string }[] = [
+      { id: "EUSD", label: "eDollar" },
+      { id: "USDT", label: "USDT" },
+      { id: "ECOIN", label: "eCoin" },
+      { id: "BNB", label: "BNB" },
+    ];
+    const active = order
+      .filter((item) => tokenStatuses?.[item.id] ?? true)
+      .map((item) => item.label);
+    return active.length > 0 ? active.join(" • ") : "eDollar • USDT • eCoin • BNB";
+  }, [tokenStatuses]);
 
   const handleCopyCode = () => {
-    if (!profile.agentCode) return;
-    navigator.clipboard.writeText(profile.agentCode);
+    if (!profile.agentId) return;
+    navigator.clipboard.writeText(profile.agentId);
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2000);
   };
 
   // Download direto PNG 300 DPI
   const handleDownloadPng = async (template?: BrandingKitTemplate) => {
+    if (!isConnected || !address) return;
     const target = template || selectedTemplate;
     setExporting(true);
     try {
-      const canvas = await renderBrandingCanvas(target, profile, qrDataUrl);
+      const canvas = await renderBrandingCanvas(
+        target,
+        profile,
+        qrImageUrl,
+        activeAssetsLine
+      );
+      const safeId = (profile.agentId || address.slice(0, 8)).replace(/\s+/g, "-");
       const link = document.createElement("a");
-      link.download = `ePay_${target}_${profile.agentCode || "AGENTE"}.png`;
+      link.download = `ePay_${target}_${safeId}.png`;
       link.href = canvas.toDataURL("image/png");
+      document.body.appendChild(link);
       link.click();
+      document.body.removeChild(link);
     } finally {
       setExporting(false);
     }
@@ -182,10 +193,16 @@ export default function AgentBrandingKit() {
 
   // Exportação PDF Individual de Alta Resolução (A4 / Lona / Bordado)
   const handleDownloadPdf = async (template?: BrandingKitTemplate) => {
+    if (!isConnected || !address) return;
     const target = template || selectedTemplate;
     setExporting(true);
     try {
-      const canvas = await renderBrandingCanvas(target, profile, qrDataUrl);
+      const canvas = await renderBrandingCanvas(
+        target,
+        profile,
+        qrImageUrl,
+        activeAssetsLine
+      );
       const dataUrl = canvas.toDataURL("image/png");
       const isLandscape = target === "step_repeat_backdrop";
 
@@ -197,7 +214,7 @@ export default function AgentBrandingKit() {
           <html lang="pt">
           <head>
             <meta charset="UTF-8" />
-            <title>ePay PDF - ${target} (${profile.agentCode})</title>
+            <title>ePay PDF - ${target} (${profile.agentId})</title>
             <style>
               @page { size: ${isLandscape ? "A4 landscape" : "A4 portrait"}; margin: 6mm; }
               body { margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; background: #ffffff; height: 100vh; }
@@ -219,11 +236,17 @@ export default function AgentBrandingKit() {
 
   // Exportação de Catálogo Completo em PDF Multi-Páginas (Todas as 8 Peças num só PDF)
   const handleDownloadFullPackPdf = async () => {
+    if (!isConnected || !address) return;
     setExporting(true);
     try {
       const pagesHtml: string[] = [];
       for (const tpl of BRANDING_TEMPLATES) {
-        const canvas = await renderBrandingCanvas(tpl.id, profile, qrDataUrl);
+        const canvas = await renderBrandingCanvas(
+          tpl.id,
+          profile,
+          qrImageUrl,
+          activeAssetsLine
+        );
         const dataUrl = canvas.toDataURL("image/png");
         pagesHtml.push(`
           <div class="page">
@@ -240,7 +263,7 @@ export default function AgentBrandingKit() {
           <html lang="pt">
           <head>
             <meta charset="UTF-8" />
-            <title>Kit Completo ePay Branding - ${profile.agentCode}</title>
+            <title>Kit Completo ePay Branding - ${profile.agentId}</title>
             <style>
               @page { size: A4 portrait; margin: 6mm; }
               body { margin: 0; padding: 0; background: #ffffff; }
@@ -264,6 +287,7 @@ export default function AgentBrandingKit() {
 
   const viewProps: AgentBrandingKitViewProps = {
     isConnected,
+    address,
     loadingProfile,
     dbRecordFound,
     profile,
@@ -272,8 +296,10 @@ export default function AgentBrandingKit() {
     setSelectedTemplate,
     activeCategory,
     setActiveCategory,
-    qrDataUrl,
-    qrUrl,
+    qrImageUrl,
+    tokenStatuses,
+    pricesUsd,
+    activeAssetsLine,
     exporting,
     copiedCode,
     handleCopyCode,
