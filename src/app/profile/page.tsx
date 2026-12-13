@@ -12,7 +12,9 @@ import {
   Calculator,
   SlidersHorizontal,
   ShieldCheck,
-  Sparkles
+  Sparkles,
+  Printer,
+  ArrowUpRight
 } from "lucide-react";
 import { useAccount } from "wagmi";
 
@@ -30,6 +32,8 @@ type TabType =
   | "simulador-lucro"
   | "hub-simuladores"
   | "admin";
+
+const AGENT_BRANDING_KIT_ROUTE = "/eFinancialSuite/ePay/agent/AgentBrandingKit";
 
 export default function eCoinProfilePage() {
   const router = useRouter();
@@ -110,11 +114,11 @@ export default function eCoinProfilePage() {
 
       <div className="max-w-[1600px] mx-auto space-y-6 relative z-10">
         
-        {/* 🧭 CABEÇALHO SUPERIOR COM BOTÃO DE VOLTAR AO HUB */}
+        {/* 🧭 CABEÇALHO SUPERIOR COM BOTÃO DE VOLTAR AO HUB + ACESSO AGENT BRANDING KIT */}
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex items-center justify-between border-b border-white/10 pb-4 px-2"
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4 px-2"
         >
           <button
             onClick={() => router.push("/eFinancialSuite/ePay/agent/register")}
@@ -124,9 +128,24 @@ export default function eCoinProfilePage() {
             <span className="text-xs font-bold uppercase tracking-wider">Voltar ao Hub</span>
           </button>
 
-          <div className="flex items-center gap-2 bg-[#D4AF37]/10 px-3 py-1.5 rounded-full border border-[#D4AF37]/20">
-            <User size={16} className="text-[#D4AF37]" />
-            <span className="text-[11px] font-bold text-[#D4AF37] uppercase tracking-widest">Perfil</span>
+          <div className="flex items-center gap-2.5">
+            {/* 🎨 BOTÃO DE ACESSO DIRETO AO AGENT BRANDING KIT */}
+            <button
+              type="button"
+              onClick={() => router.push(AGENT_BRANDING_KIT_ROUTE)}
+              className="group flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500/20 to-teal-500/15 hover:from-emerald-500/30 hover:to-teal-500/25 border border-emerald-500/40 text-emerald-300 hover:text-white transition-all duration-300 active:scale-95 shadow-lg shadow-emerald-950/30 cursor-pointer"
+            >
+              <Printer size={16} className="text-emerald-400 group-hover:scale-110 transition-transform" />
+              <span className="text-[11px] font-black uppercase tracking-wider">
+                Agent Branding Kit
+              </span>
+              <ArrowUpRight size={14} className="text-emerald-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            </button>
+
+            <div className="flex items-center gap-2 bg-[#D4AF37]/10 px-3 py-1.5 rounded-full border border-[#D4AF37]/20">
+              <User size={16} className="text-[#D4AF37]" />
+              <span className="text-[11px] font-bold text-[#D4AF37] uppercase tracking-widest">Perfil</span>
+            </div>
           </div>
         </motion.div>
 
@@ -191,6 +210,26 @@ export default function eCoinProfilePage() {
                 </button>
               );
             })}
+
+            {/* 🎨 ATALHO NA SIDEBAR PARA O AGENT BRANDING KIT */}
+            <div className="pt-2 mt-1 border-t border-white/10">
+              <button
+                type="button"
+                onClick={() => router.push(AGENT_BRANDING_KIT_ROUTE)}
+                className="group flex flex-col text-left w-full px-3.5 py-2.5 rounded-xl text-xs tracking-wide bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 hover:text-white transition-all duration-200 cursor-pointer"
+              >
+                <div className="flex items-center justify-between font-bold uppercase">
+                  <div className="flex items-center gap-2">
+                    <Printer size={15} className="text-emerald-400" />
+                    <span>Agent Branding Kit</span>
+                  </div>
+                  <ArrowUpRight size={14} className="text-emerald-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                </div>
+                <span className="text-[10px] mt-0.5 font-sans font-normal text-emerald-200/70">
+                  Placas, tarifário, crachá e estampas PDF
+                </span>
+              </button>
+            </div>
           </aside>
 
           {/* 2. CONTEÚDO DINÂMICO DA ABA SELECIONADA */}
@@ -219,7 +258,6 @@ export default function eCoinProfilePage() {
                   exit={{ opacity: 0, y: -12 }}
                   transition={{ duration: 0.2, ease: "easeInOut" }}
                 >
-                  
                   <ReferralCodePanel />
                 </motion.div>
               )}
@@ -271,8 +309,8 @@ export default function eCoinProfilePage() {
 
             </AnimatePresence>
 
-                  <SocialFooter  />
-                  <ReferralModalContent />
+            <SocialFooter />
+            <ReferralModalContent />
 
             {/* RODAPÉ MÓDULO */}
             <div className="text-center text-zinc-600 text-[10px] pt-8 border-t border-white/5 uppercase tracking-widest flex items-center justify-center gap-2 font-mono">
@@ -308,6 +346,18 @@ export default function eCoinProfilePage() {
             </button>
           );
         })}
+
+        {/* 🎨 BOTÃO MOBILE DIRETO PARA AGENT BRANDING KIT */}
+        <button
+          type="button"
+          onClick={() => router.push(AGENT_BRANDING_KIT_ROUTE)}
+          className="flex flex-col items-center justify-center gap-1 min-w-[76px] px-2 py-1.5 rounded-xl text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 transition-all cursor-pointer"
+        >
+          <Printer size={18} />
+          <span className="text-[9px] font-bold tracking-tight font-mono uppercase whitespace-nowrap">
+            Branding Kit
+          </span>
+        </button>
       </nav>
 
     </div>
