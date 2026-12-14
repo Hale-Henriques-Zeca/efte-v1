@@ -7,7 +7,10 @@ import { RainbowKitProvider, getDefaultConfig } from "@rainbow-me/rainbowkit";
 import { WagmiProvider, http, fallback } from "wagmi";
 import { bsc } from "wagmi/chains";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+import { CacheContextProvider } from "@/components/language/i18n/context/CacheContext";
 import { LanguageProvider } from "@/components/language/i18n/context/LanguageProvider";
+import { TranslationProvider } from "@/components/language/i18n/context/TranslationProvider";
 import { TradingWalletProvider } from "@/contexts/TradingWalletContext";
 import { DexWalletProvider } from "@/contexts/DexWalletContext";
 
@@ -42,17 +45,21 @@ export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => new QueryClient());
 
   return (
-    <LanguageProvider>
-      <WagmiProvider config={config}>
-        <QueryClientProvider client={queryClient}>
-          <RainbowKitProvider>
-            <TradingWalletProvider>
-              <DexWalletProvider>{children}</DexWalletProvider>
-            </TradingWalletProvider>
-          </RainbowKitProvider>
-        </QueryClientProvider>
-      </WagmiProvider>
-    </LanguageProvider>
+    <CacheContextProvider>
+      <LanguageProvider>
+        <TranslationProvider>
+          <WagmiProvider config={config}>
+            <QueryClientProvider client={queryClient}>
+              <RainbowKitProvider>
+                <TradingWalletProvider>
+                  <DexWalletProvider>{children}</DexWalletProvider>
+                </TradingWalletProvider>
+              </RainbowKitProvider>
+            </QueryClientProvider>
+          </WagmiProvider>
+        </TranslationProvider>
+      </LanguageProvider>
+    </CacheContextProvider>
   );
 }
 
