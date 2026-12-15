@@ -29,6 +29,7 @@ export default function DesktopAgentBalanceCheck(
     setQueryInput,
     fiatCurrency,
     setFiatCurrency,
+    fiatCurrencyName,
     fiatPerUsd,
     loadingRates,
     searching,
@@ -46,6 +47,12 @@ export default function DesktopAgentBalanceCheck(
     handleCopyWallet,
     handleRefreshBalances,
   } = props;
+
+  const formatLocal = (amount: number) =>
+    amount.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
 
   return (
     <div
@@ -76,23 +83,25 @@ export default function DesktopAgentBalanceCheck(
             </div>
           </div>
 
-          {/* Seletor Dinâmico de Moeda Local */}
+          {/* Seletor Dinâmico de Moeda Local (igual ao LocalCurrencyTotals) */}
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2 bg-[#040b14] border border-slate-800 rounded-xl px-3 py-1.5">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                Moeda Local:
-              </span>
+            <div className="flex items-center gap-3 bg-[#040b14] border border-slate-800 hover:border-amber-500/40 rounded-xl px-3.5 py-2 transition-all">
+              <div className="text-right">
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
+                  Moeda Local ({fiatCurrency})
+                </span>
+                <span className="text-[11px] font-mono font-bold text-amber-300">
+                  {loadingRates
+                    ? "Atualizando..."
+                    : `${fiatCurrencyName} • 1 USD = ${fiatPerUsd.toFixed(
+                        2
+                      )} ${fiatCurrency}`}
+                </span>
+              </div>
               <CurrencyDropdown
                 value={fiatCurrency}
                 onChange={setFiatCurrency}
               />
-              <span className="text-[11px] font-mono font-bold text-amber-300">
-                {loadingRates
-                  ? "..."
-                  : fiatPerUsd > 0
-                  ? `1 USD = ${fiatPerUsd.toFixed(2)} ${fiatCurrency}`
-                  : fiatCurrency}
-              </span>
             </div>
 
             <div className="hidden xl:flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-bold text-emerald-300">
@@ -230,23 +239,13 @@ export default function DesktopAgentBalanceCheck(
                 <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 block">
                   Liquidez Total Disponível (4 Moedas)
                 </span>
-                <div className="text-2xl font-black text-emerald-400">
-                  $
-                  {totalLiquidityUsd.toLocaleString("en-US", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}{" "}
-                  USD
+                <div className="text-2xl font-black text-emerald-400 font-mono">
+                  ${formatLocal(totalLiquidityUsd)} USD
                 </div>
-                <div className="text-sm font-bold text-amber-300">
+                <div className="text-sm font-black text-amber-400 font-mono">
                   {loadingRates
-                    ? "Calculando câmbio..."
-                    : fiatPerUsd > 0
-                    ? `≈ ${totalLiquidityLocal.toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })} ${fiatCurrency}`
-                    : `-- ${fiatCurrency}`}
+                    ? "..."
+                    : `≈ ${formatLocal(totalLiquidityLocal)} ${fiatCurrency}`}
                 </div>
                 <div className="flex items-center justify-end gap-2 pt-1">
                   {lastUpdated && (
@@ -340,23 +339,18 @@ export default function DesktopAgentBalanceCheck(
                     <div className="pt-3 border-t border-slate-800/80 space-y-0.5">
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-slate-400">Equivalente USD:</span>
-                        <span className="font-bold text-slate-200">
-                          ${item.valueUsd.toFixed(2)}
+                        <span className="font-bold font-mono text-slate-200">
+                          ${formatLocal(item.valueUsd)}
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-slate-400">
                           Moeda Local ({fiatCurrency}):
                         </span>
-                        <span className="font-black text-amber-300">
+                        <span className="font-black font-mono text-amber-400">
                           {loadingRates
                             ? "..."
-                            : fiatPerUsd > 0
-                            ? `${item.valueLocal.toLocaleString(undefined, {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              })} ${fiatCurrency}`
-                            : `-- ${fiatCurrency}`}
+                            : `${formatLocal(item.valueLocal)} ${fiatCurrency}`}
                         </span>
                       </div>
                     </div>

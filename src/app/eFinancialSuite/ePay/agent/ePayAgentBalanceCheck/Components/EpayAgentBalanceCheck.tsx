@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   createPublicClient,
   erc20Abi,
@@ -11,6 +11,7 @@ import {
 } from "viem";
 import { bsc } from "wagmi/chains";
 import { createClient } from "@supabase/supabase-js";
+import { currencies } from "@/data/currencies";
 import { CONTRACTS } from "@/lib/contracts/contracts";
 import { referralCodeRegistryAbi } from "@/lib/abis/referralCodeRegistryAbi";
 import {
@@ -34,6 +35,7 @@ const supabase = createClient(
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 const REFERRAL_CODE_REGISTRY_ADDRESS =
   "0xA9C50af92A1deBE4Ba433c63876bC0901cF6cE54" as `0x${string}`;
+const STORAGE_KEY = "epay_agent_local_currency";
 
 const bscReader = createPublicClient({
   chain: bsc,
@@ -48,26 +50,50 @@ const bscReader = createPublicClient({
 export default function EpayAgentBalanceCheck() {
   const { tokenStatuses, pricesUsd } = useEpayAgentSystem();
 
-  // Moeda local dinâmica escolhida pelo utilizador (padrão MZN, alterável pelo CurrencyDropdown)
-  const [fiatCurrency, setFiatCurrency] = useState<string>("MZN");
+  // Mesma persistência de moeda local usada no LocalCurrencyTotals
+  const [fiatCurrency, setFiatCurrency] = useState<string>("USD");
 
-  const liveRatesHook = useEpayLiveRates(fiatCurrency) as {
-    fiatPerUsd?: number;
-    loadingRates?: boolean;
-    rates?: Record<string, number>;
-    mznPerUsd?: number;
-  };
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved && currencies.some((c) => c.code === saved)) {
+        setFiatCurrency(saved);
+      }
+    } catch {
+      // ignora em SSR
+    }
+  }, []);
 
-  const loadingRates = Boolean(liveRatesHook?.loadingRates);
-  const fiatPerUsd =
-    liveRatesHook?.fiatPerUsd && liveRatesHook.fiatPerUsd > 0
-      ? liveRatesHook.fiatPerUsd
-      : liveRatesHook?.rates?.[fiatCurrency] &&
-        liveRatesHook.rates[fiatCurrency] > 0
-      ? liveRatesHook.rates[fiatCurrency]
-      : fiatCurrency === "USD"
-      ? 1
-      : 0;
+  const handleCurrencyChange = useCallback((newCode: string) => {
+    setFiatCurrency(newCode);
+    try {
+      localStorage.setItem(STORAGE_KEY, newCode);
+    } catch {
+      // ignora
+    }
+  }, []);
+
+  const {
+    ecoinPriceUsd,
+    bnbPriceUsd,
+    usdtPriceUsd,
+    eusdPriceUsd,
+    fiatPerUsd: liveFiatPerUsd,
+    loadingRates,
+  } = useEpayLiveRates(fiatCurrency);
+
+  const effectiveFiatPerUsd = useMemo(() => {
+    if (fiatCurrency === "USD") return 1;
+    if (Number.isFinite(liveFiatPerUsd) && liveFiatPerUsd > 0) {
+      return liveFiatPerUsd;
+    }
+    return 1;
+  }, [fiatCurrency, liveFiatPerUsd]);
+
+  const selectedCurrencyMeta = useMemo(
+    () => currencies.find((c) => c.code === fiatCurrency) || currencies[0],
+    [fiatCurrency]
+  );
 
   const [queryInput, setQueryInput] = useState("");
   const [searching, setSearching] = useState(false);
@@ -345,7 +371,18 @@ export default function EpayAgentBalanceCheck() {
     }
   };
 
-  // Monta os 4 cards das moedas BEP20 com preços USD + conversão dinâmica na moeda local escolhida
+  // Preços USD ao vivo unificando CorporateSwap (eCoin) + Binance/CoinGecko (BNB/USDT) + eDollar ($1)
+  const livePricesBySymbol: Record<EpayAssetSymbol, number> = useMemo(
+    () => ({
+      EUSD: eusdPriceUsd || Number(pricesUsd?.EUSD) || 1.0,
+      USDT: usdtPriceUsd || Number(pricesUsd?.USDT) || 1.0,
+      ECOIN: ecoinPriceUsd || Number(pricesUsd?.ECOIN) || 0.0000675,
+      BNB: bnbPriceUsd || Number(pricesUsd?.BNB) || 620,
+    }),
+    [eusdPriceUsd, usdtPriceUsd, ecoinPriceUsd, bnbPriceUsd, pricesUsd]
+  );
+
+  // Monta os 4 cards das moedas BEP20 com preços USD ao vivo + conversão na moeda local escolhida
   const balances: TokenLiquidityItem[] = useMemo(() => {
     const defs: {
       symbol: EpayAssetSymbol;
@@ -386,15 +423,9 @@ export default function EpayAgentBalanceCheck() {
 
     return defs.map((item) => {
       const bal = rawBalances[item.symbol] ?? 0;
-      const hookPrice = Number(pricesUsd?.[item.symbol] ?? 0);
-      const priceUsd =
-        hookPrice > 0
-          ? hookPrice
-          : item.symbol === "EUSD" || item.symbol === "USDT"
-          ? 1
-          : 0;
+      const priceUsd = livePricesBySymbol[item.symbol] ?? 0;
       const valueUsd = bal * priceUsd;
-      const valueLocal = valueUsd * fiatPerUsd;
+      const valueLocal = valueUsd * effectiveFiatPerUsd;
       const isActiveOnChain = tokenStatuses?.[item.symbol] ?? true;
 
       return {
@@ -411,7 +442,7 @@ export default function EpayAgentBalanceCheck() {
         hasLiquidity: bal > 0,
       };
     });
-  }, [rawBalances, pricesUsd, fiatPerUsd, tokenStatuses]);
+  }, [rawBalances, livePricesBySymbol, effectiveFiatPerUsd, tokenStatuses]);
 
   const totalLiquidityUsd = useMemo(
     () => balances.reduce((acc, item) => acc + item.valueUsd, 0),
@@ -427,8 +458,9 @@ export default function EpayAgentBalanceCheck() {
     queryInput,
     setQueryInput,
     fiatCurrency,
-    setFiatCurrency,
-    fiatPerUsd,
+    setFiatCurrency: handleCurrencyChange,
+    fiatCurrencyName: selectedCurrencyMeta?.name || fiatCurrency,
+    fiatPerUsd: effectiveFiatPerUsd,
     loadingRates,
     searching,
     error,

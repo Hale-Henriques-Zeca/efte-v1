@@ -28,6 +28,7 @@ export interface AgentBalanceCheckViewProps {
   setQueryInput: (val: string) => void;
   fiatCurrency: string;
   setFiatCurrency: (val: string) => void;
+  fiatCurrencyName: string;
   fiatPerUsd: number;
   loadingRates: boolean;
   searching: boolean;

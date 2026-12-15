@@ -28,6 +28,7 @@ export default function MobileAgentBalanceCheck(
     setQueryInput,
     fiatCurrency,
     setFiatCurrency,
+    fiatCurrencyName,
     fiatPerUsd,
     loadingRates,
     searching,
@@ -44,6 +45,12 @@ export default function MobileAgentBalanceCheck(
     handleCopyWallet,
     handleRefreshBalances,
   } = props;
+
+  const formatLocal = (amount: number) =>
+    amount.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
 
   return (
     <div
@@ -69,27 +76,24 @@ export default function MobileAgentBalanceCheck(
       {/* Card de Busca + Seletor de Moeda Local */}
       <div className="bg-[#07111e] border border-emerald-500/25 rounded-3xl p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <div>
+          <div className="min-w-0">
             <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400">
               Verificador de Liquidez ePay
             </span>
             <h1 className="text-base font-black text-white">
               SALDO DO AGENTE
             </h1>
+            <span className="text-[10px] text-slate-400 block truncate">
+              {fiatCurrencyName} • 1 USD = {fiatPerUsd.toFixed(2)}{" "}
+              {fiatCurrency}
+            </span>
           </div>
 
-          <div className="flex flex-col items-end gap-1">
+          <div className="shrink-0">
             <CurrencyDropdown
               value={fiatCurrency}
               onChange={setFiatCurrency}
             />
-            <span className="text-[9px] font-mono text-amber-300">
-              {loadingRates
-                ? "..."
-                : fiatPerUsd > 0
-                ? `1 USD = ${fiatPerUsd.toFixed(2)} ${fiatCurrency}`
-                : fiatCurrency}
-            </span>
           </div>
         </div>
 
@@ -198,18 +202,13 @@ export default function MobileAgentBalanceCheck(
                 <span className="text-[9px] font-black uppercase text-slate-400 block">
                   Liquidez Total (4 Moedas)
                 </span>
-                <div className="text-lg font-black text-emerald-400">
-                  ${totalLiquidityUsd.toFixed(2)} USD
+                <div className="text-lg font-black text-emerald-400 font-mono">
+                  ${formatLocal(totalLiquidityUsd)} USD
                 </div>
-                <div className="text-xs font-bold text-amber-300">
+                <div className="text-xs font-black text-amber-400 font-mono">
                   {loadingRates
-                    ? "Calculando..."
-                    : fiatPerUsd > 0
-                    ? `≈ ${totalLiquidityLocal.toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })} ${fiatCurrency}`
-                    : `-- ${fiatCurrency}`}
+                    ? "..."
+                    : `≈ ${formatLocal(totalLiquidityLocal)} ${fiatCurrency}`}
                 </div>
               </div>
 
@@ -290,18 +289,13 @@ export default function MobileAgentBalanceCheck(
                   </div>
 
                   <div className="text-right shrink-0">
-                    <div className="text-xs font-bold text-slate-200">
-                      ${item.valueUsd.toFixed(2)}
+                    <div className="text-xs font-bold font-mono text-slate-200">
+                      ${formatLocal(item.valueUsd)}
                     </div>
-                    <div className="text-[11px] font-black text-amber-300">
+                    <div className="text-[11px] font-black font-mono text-amber-400">
                       {loadingRates
                         ? "..."
-                        : fiatPerUsd > 0
-                        ? `${item.valueLocal.toLocaleString(undefined, {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })} ${fiatCurrency}`
-                        : `-- ${fiatCurrency}`}
+                        : `${formatLocal(item.valueLocal)} ${fiatCurrency}`}
                     </div>
                   </div>
                 </div>
