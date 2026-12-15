@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import CurrencyDropdown from "@/components/CurrencyDropdown";
 import ReferralQRScanner from "@/components/EdenKingDomReferralSystem/ReferralQRScanner";
 import {
   AlertCircle,
@@ -26,6 +27,10 @@ export default function DesktopAgentBalanceCheck(
   const {
     queryInput,
     setQueryInput,
+    fiatCurrency,
+    setFiatCurrency,
+    fiatPerUsd,
+    loadingRates,
     searching,
     error,
     showScanner,
@@ -34,7 +39,6 @@ export default function DesktopAgentBalanceCheck(
     balances,
     totalLiquidityUsd,
     totalLiquidityLocal,
-    localCurrencyCode,
     copiedWallet,
     lastUpdated,
     handleSearch,
@@ -44,10 +48,13 @@ export default function DesktopAgentBalanceCheck(
   } = props;
 
   return (
-    <div className="min-h-screen bg-[#020813] text-slate-100 px-8 py-8">
+    <div
+      translate="no"
+      className="notranslate min-h-screen bg-[#020813] text-slate-100 pt-24 lg:pt-28 px-8 pb-12"
+    >
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Cabeçalho */}
-        <div className="flex items-center justify-between bg-[#07111e]/90 border border-slate-800/80 rounded-2xl px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 bg-[#07111e]/90 border border-slate-800/80 rounded-2xl px-6 py-4">
           <div className="flex items-center gap-4">
             <Link
               href="/eFinancialSuite/ePay/agent"
@@ -69,9 +76,29 @@ export default function DesktopAgentBalanceCheck(
             </div>
           </div>
 
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-bold text-emerald-300">
-            <ShieldCheck className="w-4 h-4" />
-            <span>BNB Smart Chain (Public RPC)</span>
+          {/* Seletor Dinâmico de Moeda Local */}
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 bg-[#040b14] border border-slate-800 rounded-xl px-3 py-1.5">
+              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                Moeda Local:
+              </span>
+              <CurrencyDropdown
+                value={fiatCurrency}
+                onChange={setFiatCurrency}
+              />
+              <span className="text-[11px] font-mono font-bold text-amber-300">
+                {loadingRates
+                  ? "..."
+                  : fiatPerUsd > 0
+                  ? `1 USD = ${fiatPerUsd.toFixed(2)} ${fiatCurrency}`
+                  : fiatCurrency}
+              </span>
+            </div>
+
+            <div className="hidden xl:flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-bold text-emerald-300">
+              <ShieldCheck className="w-4 h-4" />
+              <span>BSC Live</span>
+            </div>
           </div>
         </div>
 
@@ -212,12 +239,14 @@ export default function DesktopAgentBalanceCheck(
                   USD
                 </div>
                 <div className="text-sm font-bold text-amber-300">
-                  ≈{" "}
-                  {totalLiquidityLocal.toLocaleString("pt-MZ", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}{" "}
-                  {localCurrencyCode}
+                  {loadingRates
+                    ? "Calculando câmbio..."
+                    : fiatPerUsd > 0
+                    ? `≈ ${totalLiquidityLocal.toLocaleString(undefined, {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })} ${fiatCurrency}`
+                    : `-- ${fiatCurrency}`}
                 </div>
                 <div className="flex items-center justify-end gap-2 pt-1">
                   {lastUpdated && (
@@ -317,14 +346,17 @@ export default function DesktopAgentBalanceCheck(
                       </div>
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-slate-400">
-                          Moeda Local ({localCurrencyCode}):
+                          Moeda Local ({fiatCurrency}):
                         </span>
                         <span className="font-black text-amber-300">
-                          {item.valueLocal.toLocaleString("pt-MZ", {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })}{" "}
-                          {localCurrencyCode}
+                          {loadingRates
+                            ? "..."
+                            : fiatPerUsd > 0
+                            ? `${item.valueLocal.toLocaleString(undefined, {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              })} ${fiatCurrency}`
+                            : `-- ${fiatCurrency}`}
                         </span>
                       </div>
                     </div>
@@ -342,7 +374,8 @@ export default function DesktopAgentBalanceCheck(
               Verifique a Liquidez Antes de Operar
             </h3>
             <p className="text-xs text-slate-400 max-w-md mx-auto">
-              Insira acima o <strong>ID do Agente</strong> (ex:{" "}
+              Selecione a sua <strong>moeda local</strong> acima, insira o{" "}
+              <strong>ID do Agente</strong> (ex:{" "}
               <span className="text-amber-300 font-mono">CRYPTO</span>), leia o{" "}
               <strong>QR Code</strong> ou cole o endereço{" "}
               <span className="text-emerald-400 font-mono">0x...</span> para ver

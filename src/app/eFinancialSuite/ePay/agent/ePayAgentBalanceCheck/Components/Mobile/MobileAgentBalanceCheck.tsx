@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import CurrencyDropdown from "@/components/CurrencyDropdown";
 import ReferralQRScanner from "@/components/EdenKingDomReferralSystem/ReferralQRScanner";
 import {
   AlertCircle,
@@ -25,6 +26,10 @@ export default function MobileAgentBalanceCheck(
   const {
     queryInput,
     setQueryInput,
+    fiatCurrency,
+    setFiatCurrency,
+    fiatPerUsd,
+    loadingRates,
     searching,
     error,
     showScanner,
@@ -33,7 +38,6 @@ export default function MobileAgentBalanceCheck(
     balances,
     totalLiquidityUsd,
     totalLiquidityLocal,
-    localCurrencyCode,
     copiedWallet,
     handleSearch,
     handleQrScanned,
@@ -42,7 +46,10 @@ export default function MobileAgentBalanceCheck(
   } = props;
 
   return (
-    <div className="min-h-screen bg-[#020813] text-slate-100 px-4 py-5 pb-24 space-y-4">
+    <div
+      translate="no"
+      className="notranslate min-h-screen bg-[#020813] text-slate-100 px-4 py-5 pb-24 space-y-4"
+    >
       {/* Cabeçalho Mobile */}
       <div className="flex items-center justify-between gap-2">
         <Link
@@ -59,15 +66,31 @@ export default function MobileAgentBalanceCheck(
         </span>
       </div>
 
-      {/* Card de Busca */}
+      {/* Card de Busca + Seletor de Moeda Local */}
       <div className="bg-[#07111e] border border-emerald-500/25 rounded-3xl p-4 space-y-3">
-        <div>
-          <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400">
-            Verificador de Liquidez ePay
-          </span>
-          <h1 className="text-base font-black text-white">
-            SALDO DO AGENTE (4 MOEDAS BEP-20)
-          </h1>
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400">
+              Verificador de Liquidez ePay
+            </span>
+            <h1 className="text-base font-black text-white">
+              SALDO DO AGENTE
+            </h1>
+          </div>
+
+          <div className="flex flex-col items-end gap-1">
+            <CurrencyDropdown
+              value={fiatCurrency}
+              onChange={setFiatCurrency}
+            />
+            <span className="text-[9px] font-mono text-amber-300">
+              {loadingRates
+                ? "..."
+                : fiatPerUsd > 0
+                ? `1 USD = ${fiatPerUsd.toFixed(2)} ${fiatCurrency}`
+                : fiatCurrency}
+            </span>
+          </div>
         </div>
 
         <form
@@ -179,12 +202,14 @@ export default function MobileAgentBalanceCheck(
                   ${totalLiquidityUsd.toFixed(2)} USD
                 </div>
                 <div className="text-xs font-bold text-amber-300">
-                  ≈{" "}
-                  {totalLiquidityLocal.toLocaleString("pt-MZ", {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}{" "}
-                  {localCurrencyCode}
+                  {loadingRates
+                    ? "Calculando..."
+                    : fiatPerUsd > 0
+                    ? `≈ ${totalLiquidityLocal.toLocaleString(undefined, {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })} ${fiatCurrency}`
+                    : `-- ${fiatCurrency}`}
                 </div>
               </div>
 
@@ -269,11 +294,14 @@ export default function MobileAgentBalanceCheck(
                       ${item.valueUsd.toFixed(2)}
                     </div>
                     <div className="text-[11px] font-black text-amber-300">
-                      {item.valueLocal.toLocaleString("pt-MZ", {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}{" "}
-                      {localCurrencyCode}
+                      {loadingRates
+                        ? "..."
+                        : fiatPerUsd > 0
+                        ? `${item.valueLocal.toLocaleString(undefined, {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })} ${fiatCurrency}`
+                        : `-- ${fiatCurrency}`}
                     </div>
                   </div>
                 </div>
@@ -290,8 +318,9 @@ export default function MobileAgentBalanceCheck(
               Consulte a Liquidez do Agente
             </p>
             <p className="text-[11px] text-slate-400">
-              Cole o ID do Agente ou escaneie o QR Code para conferir o saldo
-              disponível em eDollar, USDT, eCoin e BNB.
+              Escolha a sua moeda local, cole o ID do Agente ou escaneie o QR
+              Code para conferir o saldo disponível em eDollar, USDT, eCoin e
+              BNB.
             </p>
           </div>
         )

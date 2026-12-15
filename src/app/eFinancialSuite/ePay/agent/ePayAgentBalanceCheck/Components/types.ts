@@ -26,6 +26,10 @@ export interface TokenLiquidityItem {
 export interface AgentBalanceCheckViewProps {
   queryInput: string;
   setQueryInput: (val: string) => void;
+  fiatCurrency: string;
+  setFiatCurrency: (val: string) => void;
+  fiatPerUsd: number;
+  loadingRates: boolean;
   searching: boolean;
   error: string | null;
   showScanner: boolean;
@@ -34,8 +38,6 @@ export interface AgentBalanceCheckViewProps {
   balances: TokenLiquidityItem[];
   totalLiquidityUsd: number;
   totalLiquidityLocal: number;
-  localCurrencyCode: string;
-  localRate: number;
   copiedWallet: boolean;
   lastUpdated: string | null;
   handleSearch: (overrideQuery?: string) => Promise<void>;
