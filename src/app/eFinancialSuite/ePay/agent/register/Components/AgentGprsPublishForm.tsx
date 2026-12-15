@@ -174,7 +174,7 @@ export const AgentGprsPublishForm: React.FC<AgentGprsPublishFormProps> = ({
             type="text"
             required
             disabled={Boolean(initialData?.agent_id)}
-            placeholder="Leader Hale"
+            placeholder="Crypto"
             value={form.agent_id}
             onChange={(e) => setForm({ ...form, agent_id: e.target.value })}
             className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-emerald-500/40 text-slate-100 text-xs font-mono outline-none focus:border-emerald-400 disabled:opacity-60"
@@ -188,7 +188,7 @@ export const AgentGprsPublishForm: React.FC<AgentGprsPublishFormProps> = ({
           <input
             type="text"
             required
-            placeholder="Ex: ePay Central Nhamatanda"
+            placeholder="Ex: ePay Agent New York City"
             value={form.trading_name}
             onChange={(e) => setForm({ ...form, trading_name: e.target.value })}
             className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs outline-none focus:border-emerald-500"
@@ -202,7 +202,7 @@ export const AgentGprsPublishForm: React.FC<AgentGprsPublishFormProps> = ({
           <input
             type="text"
             required
-            placeholder="Hale Henriques Zeca"
+            placeholder="Alexandre Alex Julius "
             value={form.full_name}
             onChange={(e) => setForm({ ...form, full_name: e.target.value })}
             className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs outline-none focus:border-emerald-500"
@@ -211,12 +211,12 @@ export const AgentGprsPublishForm: React.FC<AgentGprsPublishFormProps> = ({
 
         <div>
           <label className="block text-xs font-semibold text-slate-300 mb-1">
-            Telefone / M-Pesa Operacional *
+            Telefone / Operacional *
           </label>
           <input
             type="tel"
             required
-            placeholder="+258 84 000 0000"
+            placeholder="+1 84 000 0000"
             value={form.phone}
             onChange={(e) => setForm({ ...form, phone: e.target.value })}
             className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-100 text-xs outline-none focus:border-emerald-500"
@@ -286,7 +286,7 @@ export const AgentGprsPublishForm: React.FC<AgentGprsPublishFormProps> = ({
           <input
             type="text"
             required
-            placeholder="Ex: Próximo ao Banco BCI, Nhamatanda"
+            placeholder="Ex: Near American Bank, New York City"
             value={form.address}
             onChange={(e) => setForm({ ...form, address: e.target.value })}
             className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-100"

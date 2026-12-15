@@ -40,7 +40,7 @@ export const AgentActiveCard: React.FC<AgentActiveCardProps> = ({ profile, onEdi
           </button>
 
           <Link
-            href={`/financial-suite/ePay/agent/map/registry/${encodeURIComponent(profile.agent_id)}`}
+            href={`/eFinancialSuite/ePay/agent/map/registry/${encodeURIComponent(profile.agent_id)}`}
             className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black flex items-center gap-2 transition-all shadow-lg shadow-emerald-500/20"
           >
             <span>Ver Perfil Público</span>
