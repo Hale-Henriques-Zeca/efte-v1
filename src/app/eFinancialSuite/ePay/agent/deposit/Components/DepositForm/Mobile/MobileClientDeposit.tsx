@@ -25,12 +25,28 @@ import {
   ArrowLeft,
   Calculator,
   QrCode,
+  ShieldCheck,
   Wallet,
 } from "lucide-react";
 
 const FIAT_CURRENCIES = currencies.filter(
   (c) => !["BTC", "ETH", "BNB", "USDT", "E-COIN"].includes(c.code)
 );
+
+type MobileMenuItem =
+  | {
+      type: "tab";
+      id: "qr" | "simulator" | "wallet";
+      label: string;
+      icon: typeof QrCode;
+    }
+  | {
+      type: "link";
+      id: "liquidity";
+      label: string;
+      icon: typeof ShieldCheck;
+      href: string;
+    };
 
 export default function MobileClientDeposit(props: ClientDepositViewProps) {
   const [activeTab, setActiveTab] = useState<"qr" | "simulator" | "wallet">(
@@ -41,10 +57,17 @@ export default function MobileClientDeposit(props: ClientDepositViewProps) {
     FIAT_CURRENCIES.find((c) => c.code === props.fiatCurrency) ||
     FIAT_CURRENCIES[0];
 
-  const menuItems = [
-    { id: "qr" as const, label: "Meu QR", icon: QrCode },
-    { id: "simulator" as const, label: "Simular", icon: Calculator },
-    { id: "wallet" as const, label: "Carteira", icon: Wallet },
+  const menuItems: MobileMenuItem[] = [
+    { type: "tab", id: "qr", label: "Meu QR", icon: QrCode },
+    { type: "tab", id: "simulator", label: "Simular", icon: Calculator },
+    { type: "tab", id: "wallet", label: "Carteira", icon: Wallet },
+    {
+      type: "link",
+      id: "liquidity",
+      label: "Liquidez",
+      icon: ShieldCheck,
+      href: "/eFinancialSuite/ePay/agent/ePayAgentBalanceCheck",
+    },
   ];
 
   return (
@@ -227,13 +250,30 @@ export default function MobileClientDeposit(props: ClientDepositViewProps) {
         </AnimatePresence>
       </div>
 
-      {/* BARRA DE NAVEGAÇÃO INFERIOR MOBILE */}
+      {/* BARRA DE NAVEGAÇÃO INFERIOR MOBILE (4 ÍCONES) */}
       <nav
         aria-label="Navegação ePay Cliente"
-        className="fixed bottom-0 left-0 right-0 z-50 bg-[#07111e]/95 backdrop-blur-xl border-t border-slate-800 px-6 py-2.5 flex items-center justify-around shadow-2xl"
+        className="fixed bottom-0 left-0 right-0 z-50 bg-[#07111e]/95 backdrop-blur-xl border-t border-slate-800 px-3 py-2.5 grid grid-cols-4 items-center shadow-2xl"
       >
         {menuItems.map((item) => {
           const Icon = item.icon;
+          if (item.type === "link") {
+            return (
+              <Link
+                key={item.id}
+                href={item.href}
+                className="flex flex-col items-center gap-1 text-amber-300 hover:text-amber-200 transition-all"
+              >
+                <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/25 transition-all">
+                  <Icon className="w-4 h-4" />
+                </div>
+                <span className="text-[10px] font-black uppercase tracking-wider">
+                  {item.label}
+                </span>
+              </Link>
+            );
+          }
+
           const isActive = activeTab === item.id;
           return (
             <button

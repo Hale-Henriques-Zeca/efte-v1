@@ -27,9 +27,11 @@ import {
 import { ResolvedDepositAgent } from "../Components/AgentSelector";
 import {
   ArrowLeft,
+  ArrowUpRight,
   Calculator,
   QrCode,
   RefreshCw,
+  ShieldCheck,
   Wallet,
 } from "lucide-react";
 
@@ -67,6 +69,21 @@ export interface ClientDepositViewProps {
   netCryptoToClient: number;
 }
 
+type DesktopMenuItem =
+  | {
+      type: "tab";
+      id: "simulator" | "wallet";
+      label: string;
+      icon: typeof Calculator;
+    }
+  | {
+      type: "link";
+      id: "liquidity";
+      label: string;
+      icon: typeof ShieldCheck;
+      href: string;
+    };
+
 export default function DesktopClientDeposit(props: ClientDepositViewProps) {
   const [activeTab, setActiveTab] = useState<"simulator" | "wallet">(
     "simulator"
@@ -76,9 +93,26 @@ export default function DesktopClientDeposit(props: ClientDepositViewProps) {
     FIAT_CURRENCIES.find((c) => c.code === props.fiatCurrency) ||
     FIAT_CURRENCIES[0];
 
-  const menuItems = [
-    { id: "simulator" as const, label: "Simulador & QR Pass", icon: Calculator },
-    { id: "wallet" as const, label: "Carteira & QuickCheck", icon: Wallet },
+  const menuItems: DesktopMenuItem[] = [
+    {
+      type: "tab",
+      id: "simulator",
+      label: "Simulador & QR Pass",
+      icon: Calculator,
+    },
+    {
+      type: "tab",
+      id: "wallet",
+      label: "Carteira & QuickCheck",
+      icon: Wallet,
+    },
+    {
+      type: "link",
+      id: "liquidity",
+      label: "Saldo do Agente",
+      icon: ShieldCheck,
+      href: "/eFinancialSuite/ePay/agent/ePayAgentBalanceCheck",
+    },
   ];
 
   return (
@@ -120,6 +154,22 @@ export default function DesktopClientDeposit(props: ClientDepositViewProps) {
 
           {menuItems.map((item) => {
             const Icon = item.icon;
+            if (item.type === "link") {
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  className="flex items-center justify-between gap-2 w-full px-4 py-3.5 rounded-2xl text-xs font-black tracking-wide uppercase transition-all duration-200 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300"
+                >
+                  <span className="flex items-center gap-3">
+                    <Icon size={17} />
+                    <span>{item.label}</span>
+                  </span>
+                  <ArrowUpRight size={15} />
+                </Link>
+              );
+            }
+
             const isActive = activeTab === item.id;
             return (
               <button
