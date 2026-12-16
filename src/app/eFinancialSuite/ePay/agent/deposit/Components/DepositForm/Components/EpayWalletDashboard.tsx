@@ -1,12 +1,14 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
 import { formatUnits } from "viem";
 import { useDexWallet } from "@/contexts/DexWalletContext";
 import { useEpayLiveRates } from "@/hooks/ePayAgentSystem/useEpayLiveRates";
+import { currencies } from "@/data/currencies";
+import CurrencyDropdown from "@/components/CurrencyDropdown";
 import {
   Eye,
   EyeOff,
@@ -36,6 +38,7 @@ interface PriceSnapshot {
 }
 
 const SNAPSHOT_STORAGE_PREFIX = "epay_wallet_price_ref_v1";
+const CURRENCY_STORAGE_KEY = "epay_agent_local_currency";
 
 function formatSignedUsd(delta: number): string {
   const abs = Math.abs(delta);
@@ -52,7 +55,7 @@ function formatSignedPercent(pct: number): string {
 }
 
 export default function EpayWalletDashboard({
-  fiatCurrency = "MZN",
+  fiatCurrency: initialFiatCurrency = "MZN",
   onSwitchToDeposit,
 }: EpayWalletDashboardProps) {
   const {
@@ -65,14 +68,50 @@ export default function EpayWalletDashboard({
     isConnected,
   } = useDexWallet();
 
+  // Estado e persistência da moeda local escolhida pelo utilizador (igual ao EpayAgentBalanceCheck)
+  const [fiatCurrency, setFiatCurrency] = useState<string>(initialFiatCurrency);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(CURRENCY_STORAGE_KEY);
+      if (saved && currencies.some((c) => c.code === saved)) {
+        setFiatCurrency(saved);
+      }
+    } catch {
+      // ignora em SSR
+    }
+  }, []);
+
+  const handleCurrencyChange = useCallback((newCode: string) => {
+    setFiatCurrency(newCode);
+    try {
+      localStorage.setItem(CURRENCY_STORAGE_KEY, newCode);
+    } catch {
+      // ignora
+    }
+  }, []);
+
   const {
     ecoinPriceUsd,
     eusdPriceUsd,
     usdtPriceUsd,
     bnbPriceUsd,
-    fiatPerUsd,
+    fiatPerUsd: liveFiatPerUsd,
     loadingRates,
   } = useEpayLiveRates(fiatCurrency);
+
+  const effectiveFiatPerUsd = useMemo(() => {
+    if (fiatCurrency === "USD") return 1;
+    if (Number.isFinite(liveFiatPerUsd) && liveFiatPerUsd > 0) {
+      return liveFiatPerUsd;
+    }
+    return 1;
+  }, [fiatCurrency, liveFiatPerUsd]);
+
+  const selectedCurrencyMeta = useMemo(
+    () => currencies.find((c) => c.code === fiatCurrency) || currencies[0],
+    [fiatCurrency]
+  );
 
   const [selectedTimeframe, setSelectedTimeframe] = useState<Timeframe>("7D");
   const [baselinePrices, setBaselinePrices] = useState<Record<string, number>>({});
@@ -131,7 +170,7 @@ export default function EpayWalletDashboard({
     }
   }, [selectedTimeframe, livePrices]);
 
-  // Definição dos 4 tokens oficiais ePay com preços e variações reais calculadas ao vivo
+  // Definição dos 4 tokens oficiais ePay com preços, variações reais e conversão na moeda local
   const tokens = useMemo(() => {
     const rawTokens = [
       {
@@ -179,6 +218,7 @@ export default function EpayWalletDashboard({
     return rawTokens.map((t) => {
       const amount = Number(formatUnits(t.balance, t.decimals));
       const valueUsd = amount * t.price;
+      const valueLocal = valueUsd * effectiveFiatPerUsd;
 
       const refPrice =
         baselinePrices[t.symbol] && baselinePrices[t.symbol] > 0
@@ -193,11 +233,12 @@ export default function EpayWalletDashboard({
         ...t,
         amount,
         valueUsd,
+        valueLocal,
         pctChange,
         valueDeltaUsd,
       };
     });
-  }, [balances, livePrices, baselinePrices]);
+  }, [balances, livePrices, baselinePrices, effectiveFiatPerUsd]);
 
   // Cálculo do total real em USD e variação acumulada da carteira
   const { totalUSD, totalDeltaUSD, totalDeltaPct } = useMemo(() => {
@@ -214,7 +255,7 @@ export default function EpayWalletDashboard({
     };
   }, [tokens]);
 
-  const totalLocal = totalUSD * fiatPerUsd;
+  const totalLocal = totalUSD * effectiveFiatPerUsd;
 
   // Regista pontos reais do património para desenhar a curva SVG dinâmica
   useEffect(() => {
@@ -294,27 +335,34 @@ export default function EpayWalletDashboard({
         }}
       />
 
-      {/* CABEÇALHO QUICKCHECK */}
-      <div className="flex justify-between items-center pb-4 border-b border-slate-800/80 mb-6 relative z-10">
-        <div className="flex items-center gap-2.5">
-          <div className="flex items-center gap-1">
+      {/* CABEÇALHO QUICKCHECK + SELETOR DE MOEDA LOCAL */}
+      <div className="flex flex-wrap justify-between items-center gap-3 pb-4 border-b border-slate-800/80 mb-6 relative z-20">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-1 shrink-0">
             <span className="w-2 h-4 rounded-sm bg-emerald-500" />
             <span className="w-2 h-4 rounded-sm bg-amber-400" />
             <span className="w-2 h-4 rounded-sm bg-red-500" />
           </div>
-          <div>
-            <span className="text-xs font-black uppercase tracking-wider text-white block">
+          <div className="min-w-0">
+            <span className="text-xs font-black uppercase tracking-wider text-white block truncate">
               QuickCheck de Saldo On-Chain
             </span>
-            <span className="text-[10px] font-mono text-slate-400">
+            <span className="text-[10px] font-mono text-slate-400 block truncate">
               {isConnected && address
                 ? `${address.slice(0, 8)}...${address.slice(-6)}`
                 : "Carteira não conectada"}
+              {" • "}
+              1 USD = {effectiveFiatPerUsd.toFixed(2)} {fiatCurrency}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
+          <CurrencyDropdown
+            value={fiatCurrency}
+            onChange={handleCurrencyChange}
+          />
+
           <button
             type="button"
             onClick={refresh}
@@ -326,8 +374,9 @@ export default function EpayWalletDashboard({
                 isLoading || loadingRates ? "animate-spin text-amber-400" : ""
               }`}
             />
-            <span>Atualizar</span>
+            <span className="hidden sm:inline">Atualizar</span>
           </button>
+
           <button
             type="button"
             onClick={toggleHideBalance}
@@ -348,7 +397,9 @@ export default function EpayWalletDashboard({
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs text-slate-400 font-bold tracking-wider uppercase">
             <Wallet className="w-3.5 h-3.5 text-amber-400" />
-            <span>Património Disponível na Carteira</span>
+            <span>
+              Património Disponível ({selectedCurrencyMeta?.name || fiatCurrency})
+            </span>
           </div>
 
           <button
@@ -367,13 +418,13 @@ export default function EpayWalletDashboard({
           </h2>
           <span className="text-xs text-slate-400 font-mono">USD</span>
           {!hideBalance && (
-            <span className="text-xs font-black text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 rounded-full">
-              ≈{" "}
-              {totalLocal.toLocaleString("en-US", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}{" "}
-              {fiatCurrency}
+            <span className="text-xs md:text-sm font-black text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-3 py-1 rounded-full font-mono">
+              {loadingRates
+                ? "..."
+                : `≈ ${totalLocal.toLocaleString("en-US", {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })} ${fiatCurrency}`}
             </span>
           )}
         </div>
@@ -582,11 +633,16 @@ export default function EpayWalletDashboard({
         </div>
       </div>
 
-      {/* LISTA DOS 4 ATIVOS COM SALDO REAL E VARIAÇÃO AO VIVO (VERDE / VERMELHO) */}
+      {/* LISTA DOS 4 ATIVOS COM SALDO REAL EM USD E MOEDA LOCAL */}
       <div className="space-y-3">
-        <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 mb-2">
-          Saldos na Carteira (QuickCheck)
-        </h3>
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
+            Saldos na Carteira (QuickCheck)
+          </h3>
+          <span className="text-[10px] font-mono font-bold text-amber-400">
+            Valores em USD & {fiatCurrency}
+          </span>
+        </div>
 
         {tokens.map((token, i) => {
           const pct = totalUSD > 0 ? (token.valueUsd / totalUSD) * 100 : 0;
@@ -648,6 +704,19 @@ export default function EpayWalletDashboard({
                           token.valueUsd > 0 && token.valueUsd < 1 ? 4 : 2
                         )}`}
                   </div>
+
+                  {/* Equivalente em Moeda Local (ex: MZN, ZAR, BRL, EUR, etc.) */}
+                  <div className="text-[11px] font-black font-mono text-amber-400 mt-0.5">
+                    {hideBalance
+                      ? "••••"
+                      : loadingRates
+                      ? "..."
+                      : `≈ ${token.valueLocal.toLocaleString("en-US", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })} ${fiatCurrency}`}
+                  </div>
+
                   <div className="flex items-center justify-end gap-2 text-xs font-mono mt-0.5">
                     <span className="text-slate-400">
                       {hideBalance
