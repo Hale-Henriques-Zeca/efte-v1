@@ -380,7 +380,7 @@ export default function CompoundCalculatorPanel() {
               </span>
               <span className="text-2xl font-black font-mono text-emerald-400 mt-1 block">
                 {simpleResult.toLocaleString("en-US", {
-                  minimumFractionDigits: 2,
+                  minimumFractionDigits: 6,
                   maximumFractionDigits: 6,
                 })}
               </span>
