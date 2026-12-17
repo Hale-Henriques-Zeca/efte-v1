@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { currencies } from "@/data/currencies";
 import CurrencyDropdown from "@/components/CurrencyDropdown";
+import { EpayCalculatorHub } from "@/app/eFinancialSuite/ePay/Components/ePayCalculator";
 import { ClientDepositViewProps } from "../Desktop/DesktopClientDeposit";
 import {
   AgentSelector,
@@ -36,7 +37,7 @@ const FIAT_CURRENCIES = currencies.filter(
 type MobileMenuItem =
   | {
       type: "tab";
-      id: "qr" | "simulator" | "wallet";
+      id: "qr" | "simulator" | "wallet" | "calculator";
       label: string;
       icon: typeof QrCode;
     }
@@ -49,9 +50,9 @@ type MobileMenuItem =
     };
 
 export default function MobileClientDeposit(props: ClientDepositViewProps) {
-  const [activeTab, setActiveTab] = useState<"qr" | "simulator" | "wallet">(
-    "qr"
-  );
+  const [activeTab, setActiveTab] = useState<
+    "qr" | "simulator" | "wallet" | "calculator"
+  >("qr");
 
   const selectedCurrencyMeta =
     FIAT_CURRENCIES.find((c) => c.code === props.fiatCurrency) ||
@@ -59,8 +60,9 @@ export default function MobileClientDeposit(props: ClientDepositViewProps) {
 
   const menuItems: MobileMenuItem[] = [
     { type: "tab", id: "qr", label: "Meu QR", icon: QrCode },
-    { type: "tab", id: "simulator", label: "Simular", icon: Calculator },
+    { type: "tab", id: "simulator", label: "Simular", icon: QrCode },
     { type: "tab", id: "wallet", label: "Carteira", icon: Wallet },
+    { type: "tab", id: "calculator", label: "Calc", icon: Calculator },
     {
       type: "link",
       id: "liquidity",
@@ -98,7 +100,7 @@ export default function MobileClientDeposit(props: ClientDepositViewProps) {
               </h1>
             </div>
             <p className="text-[10px] text-slate-400 truncate">
-              QR Pass • Simulador • QuickCheck
+              QR Pass • Simulador • QuickCheck • Calc
             </p>
           </div>
         </div>
@@ -129,7 +131,7 @@ export default function MobileClientDeposit(props: ClientDepositViewProps) {
                   onClick={() => setActiveTab("simulator")}
                   className="h-11 rounded-xl bg-[#07111e] border border-slate-800 text-xs font-black text-emerald-300 flex items-center justify-center gap-1.5"
                 >
-                  <Calculator className="w-4 h-4" />
+                  <QrCode className="w-4 h-4" />
                   <span>Simular Valor</span>
                 </button>
                 <button
@@ -247,13 +249,24 @@ export default function MobileClientDeposit(props: ClientDepositViewProps) {
               />
             </motion.div>
           )}
+
+          {activeTab === "calculator" && (
+            <motion.div
+              key="mobile-client-deposit-calculator"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+            >
+              <EpayCalculatorHub />
+            </motion.div>
+          )}
         </AnimatePresence>
       </div>
 
-      {/* BARRA DE NAVEGAÇÃO INFERIOR MOBILE (4 ÍCONES) */}
+      {/* BARRA DE NAVEGAÇÃO INFERIOR MOBILE (5 ÍCONES) */}
       <nav
         aria-label="Navegação ePay Cliente"
-        className="fixed bottom-0 left-0 right-0 z-50 bg-[#07111e]/95 backdrop-blur-xl border-t border-slate-800 px-3 py-2.5 grid grid-cols-4 items-center shadow-2xl"
+        className="fixed bottom-0 left-0 right-0 z-50 bg-[#07111e]/95 backdrop-blur-xl border-t border-slate-800 px-2 py-2.5 grid grid-cols-5 items-center shadow-2xl"
       >
         {menuItems.map((item) => {
           const Icon = item.icon;
@@ -267,7 +280,7 @@ export default function MobileClientDeposit(props: ClientDepositViewProps) {
                 <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/25 transition-all">
                   <Icon className="w-4 h-4" />
                 </div>
-                <span className="text-[10px] font-black uppercase tracking-wider">
+                <span className="text-[9px] font-black uppercase tracking-wider truncate">
                   {item.label}
                 </span>
               </Link>
@@ -295,7 +308,7 @@ export default function MobileClientDeposit(props: ClientDepositViewProps) {
               >
                 <Icon className="w-4 h-4" />
               </div>
-              <span className="text-[10px] font-black uppercase tracking-wider">
+              <span className="text-[9px] font-black uppercase tracking-wider truncate">
                 {item.label}
               </span>
             </button>

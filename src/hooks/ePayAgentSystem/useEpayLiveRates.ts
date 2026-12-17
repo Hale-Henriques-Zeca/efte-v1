@@ -31,39 +31,40 @@ export function useEpayLiveRates(fiatCode: string) {
       ? 1 / Number(formatUnits(ecoinForOneUSDT, 18))
       : 0.0000675;
 
-  // 2. Preço real do BNB + USDT de mercado + Câmbio Fiat ao vivo
+  // 2. Preço real do BNB + USDT de mercado + Câmbio Fiat ao vivo (isolados para nunca falharem juntos)
   useEffect(() => {
     let active = true;
 
     async function fetchRates() {
       setLoadingRates(true);
-      try {
-        const [bnbRes, usdtRes, fxRes] = await Promise.all([
-          fetch("https://api.binance.com/api/v3/ticker/price?symbol=BNBUSDT"),
-          fetch(
-            "https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=usd"
-          ),
-          fetch("https://open.er-api.com/v6/latest/USD"),
-        ]);
 
-        if (bnbRes.ok) {
-          const bnbJson = await bnbRes.json();
+      const [bnbResult, usdtResult, fxResult] = await Promise.allSettled([
+        fetch("https://api.binance.com/api/v3/ticker/price?symbol=BNBUSDT"),
+        fetch(
+          "https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=usd"
+        ),
+        fetch("https://open.er-api.com/v6/latest/USD"),
+      ]);
+
+      try {
+        if (bnbResult.status === "fulfilled" && bnbResult.value.ok) {
+          const bnbJson = await bnbResult.value.json();
           const parsedBnb = Number(bnbJson?.price);
           if (active && Number.isFinite(parsedBnb) && parsedBnb > 0) {
             setBnbPriceUsd(parsedBnb);
           }
         }
 
-        if (usdtRes.ok) {
-          const usdtJson = await usdtRes.json();
+        if (usdtResult.status === "fulfilled" && usdtResult.value.ok) {
+          const usdtJson = await usdtResult.value.json();
           const parsedUsdt = Number(usdtJson?.tether?.usd);
           if (active && Number.isFinite(parsedUsdt) && parsedUsdt > 0) {
             setUsdtPriceUsd(parsedUsdt);
           }
         }
 
-        if (fxRes.ok) {
-          const fxJson = await fxRes.json();
+        if (fxResult.status === "fulfilled" && fxResult.value.ok) {
+          const fxJson = await fxResult.value.json();
           if (fiatCode === "USD" || fiatCode === "USDT") {
             if (active) setFiatPerUsd(1);
           } else if (fiatCode === "E-COIN") {
@@ -76,14 +77,14 @@ export function useEpayLiveRates(fiatCode: string) {
           }
         }
       } catch (err) {
-        console.error("Live rate fetch error:", err);
+        console.warn("Live rate parse warning:", err);
       } finally {
         if (active) setLoadingRates(false);
       }
     }
 
-    fetchRates();
-    const interval = setInterval(fetchRates, 30_000);
+    void fetchRates();
+    const interval = setInterval(() => void fetchRates(), 30_000);
     return () => {
       active = false;
       clearInterval(interval);

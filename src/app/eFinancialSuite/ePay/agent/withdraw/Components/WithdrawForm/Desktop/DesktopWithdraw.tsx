@@ -12,6 +12,7 @@ import {
 } from "@/hooks/ePayAgentSystem/useEpayAgentSystem";
 import ClientQrPassport from "@/app/eFinancialSuite/ePay/agent/deposit/Components/DepositForm/Components/ClientQrPassport";
 import EpayWalletDashboard from "@/app/eFinancialSuite/ePay/agent/deposit/Components/DepositForm/Components/EpayWalletDashboard";
+import { EpayCalculatorHub } from "@/app/eFinancialSuite/ePay/Components/ePayCalculator";
 import {
   AgentSelector,
   CryptoAmountPreview,
@@ -29,6 +30,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowUpRight,
+  Calculator,
   CheckCircle2,
   ExternalLink,
   RefreshCw,
@@ -81,7 +83,9 @@ export interface WithdrawViewProps {
 }
 
 export default function DesktopWithdraw(props: WithdrawViewProps) {
-  const [activeTab, setActiveTab] = useState<"withdraw" | "wallet">("withdraw");
+  const [activeTab, setActiveTab] = useState<
+    "withdraw" | "wallet" | "calculator"
+  >("withdraw");
 
   const selectedCurrencyMeta =
     FIAT_CURRENCIES.find((c) => c.code === props.fiatCurrency) ||
@@ -90,6 +94,7 @@ export default function DesktopWithdraw(props: WithdrawViewProps) {
   const menuItems = [
     { id: "withdraw" as const, label: "Levantar via Agente", icon: ArrowUpRight },
     { id: "wallet" as const, label: "Carteira & QuickCheck", icon: Wallet },
+    { id: "calculator" as const, label: "Calculator", icon: Calculator },
   ];
 
   return (
@@ -193,7 +198,7 @@ export default function DesktopWithdraw(props: WithdrawViewProps) {
           </div>
 
           <AnimatePresence mode="wait">
-            {activeTab === "withdraw" ? (
+            {activeTab === "withdraw" && (
               <motion.div
                 key="desktop-withdraw"
                 initial={{ opacity: 0, y: 10 }}
@@ -368,7 +373,9 @@ export default function DesktopWithdraw(props: WithdrawViewProps) {
                   </button>
                 </div>
               </motion.div>
-            ) : (
+            )}
+
+            {activeTab === "wallet" && (
               <motion.div
                 key="desktop-withdraw-wallet"
                 initial={{ opacity: 0, y: 10 }}
@@ -380,6 +387,18 @@ export default function DesktopWithdraw(props: WithdrawViewProps) {
                   fiatCurrency={props.fiatCurrency}
                   onSwitchToDeposit={() => setActiveTab("withdraw")}
                 />
+              </motion.div>
+            )}
+
+            {activeTab === "calculator" && (
+              <motion.div
+                key="desktop-withdraw-calculator"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="max-w-3xl mx-auto"
+              >
+                <EpayCalculatorHub />
               </motion.div>
             )}
           </AnimatePresence>

@@ -8,6 +8,7 @@ import { currencies } from "@/data/currencies";
 import CurrencyDropdown from "@/components/CurrencyDropdown";
 import ClientQrPassport from "@/app/eFinancialSuite/ePay/agent/deposit/Components/DepositForm/Components/ClientQrPassport";
 import EpayWalletDashboard from "@/app/eFinancialSuite/ePay/agent/deposit/Components/DepositForm/Components/EpayWalletDashboard";
+import { EpayCalculatorHub } from "@/app/eFinancialSuite/ePay/Components/ePayCalculator";
 import { WithdrawViewProps } from "../Desktop/DesktopWithdraw";
 import {
   AgentSelector,
@@ -25,6 +26,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   ArrowUpRight,
+  Calculator,
   CheckCircle2,
   ExternalLink,
   QrCode,
@@ -36,9 +38,9 @@ const FIAT_CURRENCIES = currencies.filter(
 );
 
 export default function MobileWithdraw(props: WithdrawViewProps) {
-  const [activeTab, setActiveTab] = useState<"withdraw" | "qr" | "wallet">(
-    "withdraw"
-  );
+  const [activeTab, setActiveTab] = useState<
+    "withdraw" | "qr" | "wallet" | "calculator"
+  >("withdraw");
 
   const selectedCurrencyMeta =
     FIAT_CURRENCIES.find((c) => c.code === props.fiatCurrency) ||
@@ -48,6 +50,7 @@ export default function MobileWithdraw(props: WithdrawViewProps) {
     { id: "withdraw" as const, label: "Levantar", icon: ArrowUpRight },
     { id: "qr" as const, label: "Meu QR", icon: QrCode },
     { id: "wallet" as const, label: "Carteira", icon: Wallet },
+    { id: "calculator" as const, label: "Calc", icon: Calculator },
   ];
 
   return (
@@ -76,7 +79,7 @@ export default function MobileWithdraw(props: WithdrawViewProps) {
               </h1>
             </div>
             <p className="text-[10px] text-slate-400 truncate">
-              Cash-Out • Meu QR • Carteira
+              Cash-Out • Meu QR • Carteira • Calc
             </p>
           </div>
         </div>
@@ -253,6 +256,17 @@ export default function MobileWithdraw(props: WithdrawViewProps) {
                 fiatCurrency={props.fiatCurrency}
                 onSwitchToDeposit={() => setActiveTab("withdraw")}
               />
+            </motion.div>
+          )}
+
+          {activeTab === "calculator" && (
+            <motion.div
+              key="mobile-withdraw-calculator"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+            >
+              <EpayCalculatorHub />
             </motion.div>
           )}
         </AnimatePresence>

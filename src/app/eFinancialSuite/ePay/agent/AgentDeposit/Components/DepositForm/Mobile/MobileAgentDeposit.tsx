@@ -8,6 +8,7 @@ import { isAddress } from "viem";
 import { currencies } from "@/data/currencies";
 import CurrencyDropdown from "@/components/CurrencyDropdown";
 import EpayWalletDashboard from "@/app/eFinancialSuite/ePay/agent/deposit/Components/DepositForm/Components/EpayWalletDashboard";
+import { EpayCalculatorHub } from "@/app/eFinancialSuite/ePay/Components/ePayCalculator";
 import { AgentDepositViewProps } from "../Desktop/DesktopAgentDeposit";
 import {
   AgentQrPassport,
@@ -25,6 +26,7 @@ import {
 import {
   AlertTriangle,
   ArrowLeft,
+  Calculator,
   CheckCircle2,
   ExternalLink,
   QrCode,
@@ -37,9 +39,9 @@ const FIAT_CURRENCIES = currencies.filter(
 );
 
 export default function MobileAgentDeposit(props: AgentDepositViewProps) {
-  const [activeTab, setActiveTab] = useState<"terminal" | "qr" | "wallet">(
-    "terminal"
-  );
+  const [activeTab, setActiveTab] = useState<
+    "terminal" | "qr" | "wallet" | "calculator"
+  >("terminal");
 
   const selectedCurrencyMeta =
     FIAT_CURRENCIES.find((c) => c.code === props.fiatCurrency) ||
@@ -49,6 +51,7 @@ export default function MobileAgentDeposit(props: AgentDepositViewProps) {
     { id: "terminal" as const, label: "Depositar", icon: Send },
     { id: "qr" as const, label: "QR Agente", icon: QrCode },
     { id: "wallet" as const, label: "Liquidez", icon: Wallet },
+    { id: "calculator" as const, label: "Calc", icon: Calculator },
   ];
 
   return (
@@ -77,7 +80,7 @@ export default function MobileAgentDeposit(props: AgentDepositViewProps) {
               </h1>
             </div>
             <p className="text-[10px] text-slate-400 truncate">
-              Depósito • QR com ID • Liquidez
+              Depósito • QR com ID • Liquidez • Calc
             </p>
           </div>
         </div>
@@ -251,12 +254,23 @@ export default function MobileAgentDeposit(props: AgentDepositViewProps) {
               />
             </motion.div>
           )}
+
+          {activeTab === "calculator" && (
+            <motion.div
+              key="mobile-agent-deposit-calculator"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+            >
+              <EpayCalculatorHub />
+            </motion.div>
+          )}
         </AnimatePresence>
       </div>
 
       <nav
         aria-label="Navegação Agente ePay"
-        className="fixed bottom-0 left-0 right-0 z-50 bg-[#07111e]/95 backdrop-blur-xl border-t border-slate-800 px-6 py-2.5 flex items-center justify-around shadow-2xl"
+        className="fixed bottom-0 left-0 right-0 z-50 bg-[#07111e]/95 backdrop-blur-xl border-t border-slate-800 px-4 py-2.5 flex items-center justify-around shadow-2xl"
       >
         {menuItems.map((item) => {
           const Icon = item.icon;

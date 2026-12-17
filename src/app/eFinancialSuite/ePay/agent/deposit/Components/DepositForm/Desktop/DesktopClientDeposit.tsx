@@ -10,6 +10,7 @@ import {
   EpayAssetSymbol,
   TokenStatusMap,
 } from "@/hooks/ePayAgentSystem/useEpayAgentSystem";
+import { EpayCalculatorHub } from "@/app/eFinancialSuite/ePay/Components/ePayCalculator";
 import {
   AgentSelector,
   ClientQrPassport,
@@ -72,7 +73,7 @@ export interface ClientDepositViewProps {
 type DesktopMenuItem =
   | {
       type: "tab";
-      id: "simulator" | "wallet";
+      id: "simulator" | "wallet" | "calculator";
       label: string;
       icon: typeof Calculator;
     }
@@ -85,9 +86,9 @@ type DesktopMenuItem =
     };
 
 export default function DesktopClientDeposit(props: ClientDepositViewProps) {
-  const [activeTab, setActiveTab] = useState<"simulator" | "wallet">(
-    "simulator"
-  );
+  const [activeTab, setActiveTab] = useState<
+    "simulator" | "wallet" | "calculator"
+  >("simulator");
 
   const selectedCurrencyMeta =
     FIAT_CURRENCIES.find((c) => c.code === props.fiatCurrency) ||
@@ -98,13 +99,19 @@ export default function DesktopClientDeposit(props: ClientDepositViewProps) {
       type: "tab",
       id: "simulator",
       label: "Simulador & QR Pass",
-      icon: Calculator,
+      icon: QrCode,
     },
     {
       type: "tab",
       id: "wallet",
       label: "Carteira & QuickCheck",
       icon: Wallet,
+    },
+    {
+      type: "tab",
+      id: "calculator",
+      label: "Calculator",
+      icon: Calculator,
     },
     {
       type: "link",
@@ -234,7 +241,7 @@ export default function DesktopClientDeposit(props: ClientDepositViewProps) {
           </div>
 
           <AnimatePresence mode="wait">
-            {activeTab === "simulator" ? (
+            {activeTab === "simulator" && (
               <motion.div
                 key="desktop-sim"
                 initial={{ opacity: 0, y: 10 }}
@@ -371,7 +378,9 @@ export default function DesktopClientDeposit(props: ClientDepositViewProps) {
                   </div>
                 </div>
               </motion.div>
-            ) : (
+            )}
+
+            {activeTab === "wallet" && (
               <motion.div
                 key="desktop-wallet"
                 initial={{ opacity: 0, y: 10 }}
@@ -383,6 +392,18 @@ export default function DesktopClientDeposit(props: ClientDepositViewProps) {
                   fiatCurrency={props.fiatCurrency}
                   onSwitchToDeposit={() => setActiveTab("simulator")}
                 />
+              </motion.div>
+            )}
+
+            {activeTab === "calculator" && (
+              <motion.div
+                key="desktop-client-deposit-calculator"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="max-w-3xl mx-auto"
+              >
+                <EpayCalculatorHub />
               </motion.div>
             )}
           </AnimatePresence>
