@@ -1,9 +1,13 @@
 "use client";
 
-import { topCoins } from "./mockData";
 import MiniChart from "./MiniChart";
+import { LiveCoinRow } from "./useLiveMarketOverview";
 
-export default function MarketTableDesktop() {
+interface Props {
+  coins: LiveCoinRow[];
+}
+
+export default function MarketTableDesktop({ coins }: Props) {
   return (
     <div className="hidden md:block overflow-x-auto rounded-2xl border border-white/10 bg-white/5 backdrop-blur-md">
       <table className="w-full text-sm text-left text-gray-300">
@@ -21,7 +25,7 @@ export default function MarketTableDesktop() {
         </thead>
 
         <tbody>
-          {topCoins.map((coin) => (
+          {coins.map((coin) => (
             <tr
               key={coin.symbol}
               className="border-b border-white/5 hover:bg-white/5 transition"
@@ -29,16 +33,33 @@ export default function MarketTableDesktop() {
               <td className="px-4 py-3">{coin.rank}</td>
 
               <td className="px-4 py-3 font-medium text-white">
-                {coin.name}
-                <span className="ml-2 text-xs text-gray-400">
-                  {coin.symbol}
-                </span>
+                <div className="flex items-center gap-2.5">
+                  <img
+                    src={coin.icon}
+                    alt={coin.symbol}
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).src =
+                        "/coins/usdt2.png";
+                    }}
+                    className="w-6 h-6 rounded-full object-contain bg-black/40 p-0.5 shrink-0"
+                  />
+                  <span>{coin.name}</span>
+                  <span className="text-xs text-gray-400">{coin.symbol}</span>
+                </div>
               </td>
 
-              <td className="px-4 py-3">{coin.price}</td>
+              <td className="px-4 py-3 font-mono">{coin.priceFormatted}</td>
 
-              <td className="px-4 py-3 text-emerald-400">
-                {coin.change24h}
+              <td
+                className={`px-4 py-3 font-mono font-semibold ${
+                  coin.change24h > 0
+                    ? "text-emerald-400"
+                    : coin.change24h < 0
+                    ? "text-rose-400"
+                    : "text-gray-400"
+                }`}
+              >
+                {coin.changeFormatted}
               </td>
 
               <td className="px-4 py-3">
@@ -47,12 +68,10 @@ export default function MarketTableDesktop() {
 
               <td className="px-4 py-3">{coin.marketCap}</td>
 
-              <td className="px-4 py-3">{coin.volume24h}</td>
+              <td className="px-4 py-3 font-mono">{coin.volume24h}</td>
 
               <td className="px-4 py-3 text-right">
-                <button className="text-blue-400 hover:underline">
-                  Trade
-                </button>
+                <button className="text-blue-400 hover:underline">Trade</button>
               </td>
             </tr>
           ))}

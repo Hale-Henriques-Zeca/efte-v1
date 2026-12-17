@@ -33,6 +33,25 @@ interface Props {
 
 const CRYPTO_CODES = new Set(["BTC", "ETH", "BNB", "USDT", "E-COIN", "EUSD"]);
 
+const ASSET_ICONS: Record<string, string> = {
+  "E-COIN": "/crypto/ecoin1.png",
+  "eDollar (EUSD)": "/crypto/edollar.png",
+  USDT: "/crypto/usdt2.png",
+  BNB: "/crypto/bnb.png",
+  BTC: "/crypto/btc1.png",
+  ETH: "/crypto/eth.png",
+};
+
+const ECOIN_REF_KEY = "ekd_market_ecoin_ref_24h";
+const EUSD_REF_KEY = "ekd_market_eusd_ref_24h";
+
+interface MarketItem {
+  symbol: string;
+  price: number;
+  change: number;
+  icon: string;
+}
+
 function safeEvaluate(expr: string): string {
   const cleaned = expr.replace(/×/g, "*").replace(/÷/g, "/").replace(/\s+/g, "");
   if (!cleaned || !/^[0-9+\-*/.%()]+$/.test(cleaned)) {
@@ -46,6 +65,28 @@ function safeEvaluate(expr: string): string {
   } catch {
     return "Error";
   }
+}
+
+function getStoredRefChange(key: string, currentPrice: number): number {
+  if (typeof window === "undefined" || !currentPrice || currentPrice <= 0) {
+    return 0;
+  }
+  try {
+    const now = Date.now();
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { price: number; ts: number };
+      const ageMs = now - (parsed.ts || 0);
+      // Mantém referência por 24h; depois renova
+      if (parsed.price > 0 && ageMs < 24 * 60 * 60 * 1000) {
+        return ((currentPrice - parsed.price) / parsed.price) * 100;
+      }
+    }
+    localStorage.setItem(key, JSON.stringify({ price: currentPrice, ts: now }));
+  } catch {
+    // ignora erros de storage
+  }
+  return 0;
 }
 
 export default function EKDSmartFinanceTool({ activeMode }: Props) {
@@ -70,32 +111,24 @@ export default function EKDSmartFinanceTool({ activeMode }: Props) {
     BTC: 0,
     ETH: 0,
   });
-  const [marketData, setMarketData] = useState<
-    { symbol: string; price: number; change: number }[]
+  const [marketData, setMarketData] = useState<MarketItem[]>([]);
+  const [rateHistory, setRateHistory] = useState<
+    { label: string; value: number }[]
   >([]);
 
-  const [prevEcoinPrice, setPrevEcoinPrice] = useState<number | null>(null);
-  const [ecoinChange, setEcoinChange] = useState<number>(0);
-
-  useEffect(() => {
-    if (!ecoinPriceUsd) return;
-    if (prevEcoinPrice !== null && prevEcoinPrice > 0) {
-      setEcoinChange(((ecoinPriceUsd - prevEcoinPrice) / prevEcoinPrice) * 100);
-    }
-    setPrevEcoinPrice(ecoinPriceUsd);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ecoinPriceUsd]);
-
-  // Busca BTC / ETH e variações 24h da Binance para o Market Dashboard
+  // Busca BTC / ETH / BNB (Binance) + variação real 24h de USDT (CoinGecko) + E-COIN / EUSD ao vivo
   useEffect(() => {
     let active = true;
 
     async function fetchMarket() {
       try {
-        const [btcRes, ethRes, bnbRes] = await Promise.all([
+        const [btcRes, ethRes, bnbRes, cgRes] = await Promise.all([
           fetch("https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT"),
           fetch("https://api.binance.com/api/v3/ticker/24hr?symbol=ETHUSDT"),
           fetch("https://api.binance.com/api/v3/ticker/24hr?symbol=BNBUSDT"),
+          fetch(
+            "https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=usd&include_24hr_change=true"
+          ).catch(() => null),
         ]);
 
         if (!active) return;
@@ -103,10 +136,23 @@ export default function EKDSmartFinanceTool({ activeMode }: Props) {
         const btcJson = btcRes.ok ? await btcRes.json() : null;
         const ethJson = ethRes.ok ? await ethRes.json() : null;
         const bnbJson = bnbRes.ok ? await bnbRes.json() : null;
+        const cgJson = cgRes && cgRes.ok ? await cgRes.json() : null;
 
         const btcPrice = Number(btcJson?.lastPrice || 0);
         const ethPrice = Number(ethJson?.lastPrice || 0);
         const bnbPrice = Number(bnbJson?.lastPrice || bnbPriceUsd);
+
+        const usdtLivePrice = Number(cgJson?.tether?.usd || usdtPriceUsd);
+        const usdtChange24h = Number(
+          Number(cgJson?.tether?.usd_24h_change ?? 0).toFixed(2)
+        );
+
+        const ecoinChange24h = Number(
+          getStoredRefChange(ECOIN_REF_KEY, ecoinPriceUsd).toFixed(3)
+        );
+        const eusdChange24h = Number(
+          getStoredRefChange(EUSD_REF_KEY, eusdPriceUsd).toFixed(3)
+        );
 
         setExtraCryptoUsd({ BTC: btcPrice, ETH: ethPrice });
 
@@ -114,32 +160,38 @@ export default function EKDSmartFinanceTool({ activeMode }: Props) {
           {
             symbol: "E-COIN",
             price: ecoinPriceUsd,
-            change: Number(ecoinChange.toFixed(3)),
+            change: ecoinChange24h,
+            icon: ASSET_ICONS["E-COIN"],
           },
           {
             symbol: "eDollar (EUSD)",
             price: eusdPriceUsd,
-            change: 0,
+            change: eusdChange24h,
+            icon: ASSET_ICONS["eDollar (EUSD)"],
           },
           {
             symbol: "USDT",
-            price: usdtPriceUsd,
-            change: 0,
+            price: usdtLivePrice,
+            change: usdtChange24h,
+            icon: ASSET_ICONS.USDT,
           },
           {
             symbol: "BNB",
             price: bnbPrice,
             change: Number(Number(bnbJson?.priceChangePercent || 0).toFixed(2)),
+            icon: ASSET_ICONS.BNB,
           },
           {
             symbol: "BTC",
             price: btcPrice,
             change: Number(Number(btcJson?.priceChangePercent || 0).toFixed(2)),
+            icon: ASSET_ICONS.BTC,
           },
           {
             symbol: "ETH",
             price: ethPrice,
             change: Number(Number(ethJson?.priceChangePercent || 0).toFixed(2)),
+            icon: ASSET_ICONS.ETH,
           },
         ]);
       } catch {
@@ -153,7 +205,7 @@ export default function EKDSmartFinanceTool({ activeMode }: Props) {
       active = false;
       clearInterval(interval);
     };
-  }, [ecoinPriceUsd, ecoinChange, eusdPriceUsd, usdtPriceUsd, bnbPriceUsd]);
+  }, [ecoinPriceUsd, eusdPriceUsd, usdtPriceUsd, bnbPriceUsd]);
 
   const getUsdValue = (code: string, fiatRate: number) => {
     if (code === "USD") return 1;
@@ -178,10 +230,31 @@ export default function EKDSmartFinanceTool({ activeMode }: Props) {
     fromFiatPerUsd,
     toFiatPerUsd,
     ecoinPriceUsd,
+    eusdPriceUsd,
     bnbPriceUsd,
     usdtPriceUsd,
     extraCryptoUsd,
   ]);
+
+  // Reinicia histórico ao trocar de par
+  useEffect(() => {
+    setRateHistory([]);
+  }, [fromCurrency, toCurrency]);
+
+  // Guarda pontos reais da taxa durante a sessão (sem valores simulados)
+  useEffect(() => {
+    if (rate === null || !Number.isFinite(rate)) return;
+    const label = new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+    setRateHistory((prev) => {
+      if (prev.length > 0 && prev[prev.length - 1].value === rate) return prev;
+      const next = [...prev, { label, value: rate }];
+      return next.slice(-12);
+    });
+  }, [rate]);
 
   const converted = useMemo(() => {
     const n = parseFloat(amount);
@@ -190,18 +263,15 @@ export default function EKDSmartFinanceTool({ activeMode }: Props) {
   }, [amount, rate]);
 
   const chartData = {
-    labels: ["Seg", "Ter", "Qua", "Qui", "Sex"],
+    labels: rateHistory.length > 0 ? rateHistory.map((p) => p.label) : ["Agora"],
     datasets: [
       {
         fill: true,
         label: `${fromCurrency} → ${toCurrency}`,
-        data: [
-          (rate ?? 1) * 0.985,
-          (rate ?? 1) * 1.008,
-          (rate ?? 1) * 0.992,
-          (rate ?? 1) * 1.012,
-          rate ?? 1,
-        ],
+        data:
+          rateHistory.length > 0
+            ? rateHistory.map((p) => p.value)
+            : [rate ?? 0],
         borderColor: "#f59e0b",
         backgroundColor: "rgba(245, 158, 11, 0.12)",
         tension: 0.35,
@@ -417,7 +487,18 @@ export default function EKDSmartFinanceTool({ activeMode }: Props) {
                 {marketData.map((coin) => (
                   <tr key={coin.symbol} className="hover:bg-white/5">
                     <td className="py-3 font-sans font-bold text-white">
-                      {coin.symbol}
+                      <div className="flex items-center gap-2.5">
+                        <img
+                          src={coin.icon}
+                          alt={coin.symbol}
+                          onError={(e) => {
+                            (e.currentTarget as HTMLImageElement).src =
+                              "/crypto/usdt2.png";
+                          }}
+                          className="w-7 h-7 rounded-full object-contain bg-black/50 p-0.5 border border-slate-800 shrink-0"
+                        />
+                        <span>{coin.symbol}</span>
+                      </div>
                     </td>
                     <td className="py-3 text-slate-200">
                       $
