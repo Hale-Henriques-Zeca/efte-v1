@@ -39,7 +39,7 @@ export interface ActivityRecord {
 // Mapeamento 100% sincronizado com TODAS as constantes bytes32 do EdenActivityRegistry.sol
 const ACTIVITY_NAMES: Record<string, string> = {
   // ===== Transações básicas e Staking =====
-  DEPOSIT: "Depósito",
+  DEPOSIT: "Emissão / Compra de ecGas",
   WITHDRAWAL: "Levantamento",
   ADD_PROFIT_MARGIN: "Staking / Margem",
   REMOVE_PROFIT_MARGIN: "Remover Staking",
@@ -53,8 +53,8 @@ const ACTIVITY_NAMES: Record<string, string> = {
   REFERRAL_CODE_REGISTERED: "Registo de Código",
 
   // ===== Capacidade e Resgates =====
-  ADD_PROFIT_CAPACITY: "Emissão de Selo CS",
-  CLAIM: "Resgate / Claim",
+  ADD_PROFIT_CAPACITY: "Emissão / Compra de ecGas",
+  CLAIM: "Saque/Levantamento de Lucros",
 
   // ===== Trading e Investimento =====
   TRADING: "Trading",

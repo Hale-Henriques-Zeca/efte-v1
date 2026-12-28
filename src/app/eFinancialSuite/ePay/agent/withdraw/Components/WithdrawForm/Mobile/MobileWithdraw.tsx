@@ -18,6 +18,7 @@ import {
   FeeBreakdown,
   LocalAmountInput,
   LocalBankingSelector,
+  PostTxReceiptActions,
   PreviewCard,
   ReviewDialog,
   SubmitButton,
@@ -27,8 +28,6 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Calculator,
-  CheckCircle2,
-  ExternalLink,
   QrCode,
   Wallet,
 } from "lucide-react";
@@ -52,6 +51,22 @@ export default function MobileWithdraw(props: WithdrawViewProps) {
     { id: "wallet" as const, label: "Carteira", icon: Wallet },
     { id: "calculator" as const, label: "Calc", icon: Calculator },
   ];
+
+  const receiptData = {
+    operationType: "WITHDRAW" as const,
+    fiatCurrency: props.fiatCurrency,
+    localBankingMethod: props.localBankingMethod,
+    asset: props.selectedAsset,
+    agentId: props.resolvedAgent?.agent_id || props.agentId,
+    agentName: props.resolvedAgent?.trading_name || "",
+    agentPhone: props.resolvedAgent?.phone || "",
+    agentWallet: props.resolvedAgent?.wallet_address || "",
+    cryptoAmount: props.numericCrypto,
+    usdValue: props.grossUsdValue,
+    grossLocalAmount: props.grossLocalAmount,
+    netLocalToClient: props.netLocalToClient,
+    txHash: props.txHash,
+  };
 
   return (
     <main
@@ -192,21 +207,10 @@ export default function MobileWithdraw(props: WithdrawViewProps) {
               )}
 
               {props.txHash && (
-                <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/40 text-xs text-emerald-300 flex items-center justify-between gap-2">
-                  <div className="flex items-start gap-2 font-bold">
-                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>Levantamento liquidado on-chain!</span>
-                  </div>
-                  <a
-                    href={`https://bscscan.com/tx/${props.txHash}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 underline font-black shrink-0"
-                  >
-                    <span>BscScan</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                </div>
+                <PostTxReceiptActions
+                  statusLabel="Levantamento liquidado on-chain!"
+                  receipt={receiptData}
+                />
               )}
 
               <SubmitButton

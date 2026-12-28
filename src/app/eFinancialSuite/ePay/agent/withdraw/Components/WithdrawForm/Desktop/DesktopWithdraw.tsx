@@ -21,6 +21,7 @@ import {
   FeeBreakdown,
   LocalAmountInput,
   LocalBankingSelector,
+  PostTxReceiptActions,
   PreviewCard,
   ReviewDialog,
   SubmitButton,
@@ -31,8 +32,6 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Calculator,
-  CheckCircle2,
-  ExternalLink,
   RefreshCw,
   Wallet,
 } from "lucide-react";
@@ -97,6 +96,22 @@ export default function DesktopWithdraw(props: WithdrawViewProps) {
     { id: "calculator" as const, label: "Calculator", icon: Calculator },
   ];
 
+  const receiptData = {
+    operationType: "WITHDRAW" as const,
+    fiatCurrency: props.fiatCurrency,
+    localBankingMethod: props.localBankingMethod,
+    asset: props.selectedAsset,
+    agentId: props.resolvedAgent?.agent_id || props.agentId,
+    agentName: props.resolvedAgent?.trading_name || "",
+    agentPhone: props.resolvedAgent?.phone || "",
+    agentWallet: props.resolvedAgent?.wallet_address || "",
+    cryptoAmount: props.numericCrypto,
+    usdValue: props.grossUsdValue,
+    grossLocalAmount: props.grossLocalAmount,
+    netLocalToClient: props.netLocalToClient,
+    txHash: props.txHash,
+  };
+
   return (
     <div
       translate="no"
@@ -107,7 +122,6 @@ export default function DesktopWithdraw(props: WithdrawViewProps) {
       <div className="fixed -bottom-24 right-10 w-96 h-96 bg-emerald-600/10 rounded-full blur-3xl pointer-events-none" />
 
       <div className="max-w-[1440px] mx-auto flex flex-col lg:flex-row gap-8 relative z-10">
-        {/* SIDEBAR DESKTOP */}
         <aside className="flex flex-col w-64 shrink-0 bg-[#07111e]/90 backdrop-blur-xl border border-slate-800/90 rounded-3xl p-4 h-fit sticky top-28 gap-2 shadow-2xl">
           <Link
             href="/eFinancialSuite/ePay"
@@ -154,7 +168,6 @@ export default function DesktopWithdraw(props: WithdrawViewProps) {
           })}
         </aside>
 
-        {/* CONTEÚDO PRINCIPAL */}
         <div className="flex-1 min-w-0 space-y-6">
           <div className="flex flex-wrap justify-between items-center gap-4 bg-[#07111e]/90 border border-slate-800/90 p-6 rounded-3xl backdrop-blur-xl">
             <div>
@@ -206,7 +219,6 @@ export default function DesktopWithdraw(props: WithdrawViewProps) {
                 exit={{ opacity: 0, y: -10 }}
                 className="grid grid-cols-1 lg:grid-cols-12 gap-6"
               >
-                {/* COLUNA ESQUERDA: FORMULÁRIO DE LEVANTAMENTO */}
                 <div className="lg:col-span-7 bg-[#07111e]/95 border border-slate-800/90 rounded-3xl p-6 space-y-5 shadow-2xl">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -308,26 +320,10 @@ export default function DesktopWithdraw(props: WithdrawViewProps) {
                   )}
 
                   {props.txHash && (
-                    <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/40 text-xs text-emerald-300 flex items-center justify-between gap-2">
-                      <div className="flex items-start gap-2 font-bold">
-                        <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                        <span>
-                          Levantamento liquidado on-chain! Apresente o
-                          comprovativo ao Agente para receber via{" "}
-                          <strong>{props.localBankingMethod}</strong> (
-                          {props.countryRailsSummary}).
-                        </span>
-                      </div>
-                      <a
-                        href={`https://bscscan.com/tx/${props.txHash}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 underline font-black shrink-0"
-                      >
-                        <span>BscScan</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    </div>
+                    <PostTxReceiptActions
+                      statusLabel={`Levantamento liquidado on-chain! (${props.localBankingMethod} • ${props.countryRailsSummary})`}
+                      receipt={receiptData}
+                    />
                   )}
 
                   <SubmitButton
@@ -356,7 +352,6 @@ export default function DesktopWithdraw(props: WithdrawViewProps) {
                   />
                 </div>
 
-                {/* COLUNA DIREITA: PASSE QR DO CLIENTE + ATALHO QUICKCHECK */}
                 <div className="lg:col-span-5 space-y-6">
                   <ClientQrPassport
                     selectedAsset={props.selectedAsset}

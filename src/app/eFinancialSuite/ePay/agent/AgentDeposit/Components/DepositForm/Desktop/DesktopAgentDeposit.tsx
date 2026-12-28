@@ -22,6 +22,7 @@ import {
   FeeBreakdown,
   LocalAmountInput,
   LocalBankingSelector,
+  PostTxReceiptActions,
   PreviewCard,
   ReviewDialog,
   SubmitButton,
@@ -30,8 +31,6 @@ import {
   AlertTriangle,
   ArrowLeft,
   Calculator,
-  CheckCircle2,
-  ExternalLink,
   QrCode,
   RefreshCw,
   Send,
@@ -96,6 +95,22 @@ export default function DesktopAgentDeposit(props: AgentDepositViewProps) {
     { id: "wallet" as const, label: "Carteira & Liquidez", icon: Wallet },
     { id: "calculator" as const, label: "Calculator", icon: Calculator },
   ];
+
+  const receiptData = {
+    operationType: "DEPOSIT" as const,
+    fiatCurrency: props.fiatCurrency,
+    localBankingMethod: props.localBankingMethod,
+    asset: props.selectedAsset,
+    clientCode: props.clientCode,
+    clientWallet: props.clientWallet,
+    agentWallet: props.address,
+    localAmount: props.parsedLocal,
+    usdEquivalent: props.usdEquivalent,
+    cryptoGross: props.cryptoGross,
+    clientNetCrypto: props.clientNetCrypto,
+    agentCommissionUsd: props.agentCommissionUsd,
+    txHash: props.txHash,
+  };
 
   return (
     <div
@@ -307,21 +322,10 @@ export default function DesktopAgentDeposit(props: AgentDepositViewProps) {
                   )}
 
                   {props.txHash && (
-                    <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/40 text-xs text-emerald-300 flex items-center justify-between gap-2">
-                      <div className="flex items-start gap-2 font-bold">
-                        <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                        <span>Depósito liquidado on-chain!</span>
-                      </div>
-                      <a
-                        href={`https://bscscan.com/tx/${props.txHash}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 underline font-black shrink-0"
-                      >
-                        <span>BscScan</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    </div>
+                    <PostTxReceiptActions
+                      statusLabel="Depósito liquidado on-chain!"
+                      receipt={receiptData}
+                    />
                   )}
 
                   <SubmitButton
@@ -420,6 +424,7 @@ export default function DesktopAgentDeposit(props: AgentDepositViewProps) {
         isPending={props.isPending}
         stepStatus={props.stepStatus}
         txHash={props.txHash}
+        agentWallet={props.address}
         data={{
           fiatCurrency: props.fiatCurrency,
           localBankingMethod: props.localBankingMethod,
