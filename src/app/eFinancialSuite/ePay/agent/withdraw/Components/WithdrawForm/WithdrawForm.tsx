@@ -11,6 +11,7 @@ import {
   EpayAssetSymbol,
 } from "@/hooks/ePayAgentSystem/useEpayAgentSystem";
 import { useEpayLiveRates } from "@/hooks/ePayAgentSystem/useEpayLiveRates";
+import type { WithdrawReceiptData } from "./Components";
 import { ResolvedEpayAgent } from "./Components/AgentSelector";
 import DesktopWithdraw, {
   WithdrawViewProps,
@@ -41,6 +42,9 @@ function WithdrawController() {
   const [cryptoAmount, setCryptoAmount] = useState<string>("");
   const [isOpenReview, setIsOpenReview] = useState(false);
   const [txHash, setTxHash] = useState<string | null>(null);
+  const [lastReceipt, setLastReceipt] = useState<WithdrawReceiptData | null>(
+    null
+  );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -126,6 +130,23 @@ function WithdrawController() {
         grossCryptoAmount: numericCrypto.toFixed(6),
       });
 
+      // Congela os dados reais da transação antes de limpar o input
+      setLastReceipt({
+        operationType: "WITHDRAW",
+        fiatCurrency,
+        localBankingMethod,
+        asset: selectedAsset,
+        agentId: resolvedAgent.agent_id || agentId,
+        agentName: resolvedAgent.trading_name || "",
+        agentPhone: resolvedAgent.phone || "",
+        agentWallet: resolvedAgent.wallet_address || "",
+        cryptoAmount: numericCrypto,
+        usdValue: grossUsdValue,
+        grossLocalAmount,
+        netLocalToClient,
+        txHash: res.hash,
+      });
+
       setTxHash(res.hash);
       setCryptoAmount("");
       setIsOpenReview(false);
@@ -157,6 +178,7 @@ function WithdrawController() {
     isOpenReview,
     setIsOpenReview,
     txHash,
+    lastReceipt,
     errorMsg,
     setErrorMsg,
     tokenStatuses,

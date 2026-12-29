@@ -15,6 +15,7 @@ import {
   ClientIdentifierInput,
   CryptoAmountPreview,
   CurrencySelector,
+  type DepositReceiptData,
   ExchangePreview,
   FeeBreakdown,
   LocalAmountInput,
@@ -53,8 +54,8 @@ export default function MobileAgentDeposit(props: AgentDepositViewProps) {
     { id: "calculator" as const, label: "Calc", icon: Calculator },
   ];
 
-  const receiptData = {
-    operationType: "DEPOSIT" as const,
+  const receiptData: DepositReceiptData = props.lastReceipt ?? {
+    operationType: "DEPOSIT",
     fiatCurrency: props.fiatCurrency,
     localBankingMethod: props.localBankingMethod,
     asset: props.selectedAsset,
@@ -314,6 +315,7 @@ export default function MobileAgentDeposit(props: AgentDepositViewProps) {
         isPending={props.isPending}
         stepStatus={props.stepStatus}
         txHash={props.txHash}
+        lastReceipt={props.lastReceipt}
         agentWallet={props.address}
         data={{
           fiatCurrency: props.fiatCurrency,

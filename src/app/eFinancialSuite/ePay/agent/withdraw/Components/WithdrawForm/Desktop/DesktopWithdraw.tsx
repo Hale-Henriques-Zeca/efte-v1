@@ -25,6 +25,7 @@ import {
   PreviewCard,
   ReviewDialog,
   SubmitButton,
+  type WithdrawReceiptData,
 } from "../Components";
 import { ResolvedEpayAgent } from "../Components/AgentSelector";
 import {
@@ -58,6 +59,7 @@ export interface WithdrawViewProps {
   isOpenReview: boolean;
   setIsOpenReview: (open: boolean) => void;
   txHash: string | null;
+  lastReceipt: WithdrawReceiptData | null;
   errorMsg: string | null;
   setErrorMsg: (msg: string | null) => void;
   tokenStatuses: TokenStatusMap;
@@ -96,8 +98,8 @@ export default function DesktopWithdraw(props: WithdrawViewProps) {
     { id: "calculator" as const, label: "Calculator", icon: Calculator },
   ];
 
-  const receiptData = {
-    operationType: "WITHDRAW" as const,
+  const receiptData: WithdrawReceiptData = props.lastReceipt ?? {
+    operationType: "WITHDRAW",
     fiatCurrency: props.fiatCurrency,
     localBankingMethod: props.localBankingMethod,
     asset: props.selectedAsset,
@@ -407,6 +409,7 @@ export default function DesktopWithdraw(props: WithdrawViewProps) {
         isPending={props.isPending}
         stepStatus={props.stepStatus}
         txHash={props.txHash}
+        lastReceipt={props.lastReceipt}
         data={{
           fiatCurrency: props.fiatCurrency,
           localBankingMethod: props.localBankingMethod,

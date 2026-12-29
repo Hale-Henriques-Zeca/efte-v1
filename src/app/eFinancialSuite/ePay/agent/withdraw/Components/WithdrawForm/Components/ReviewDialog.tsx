@@ -2,6 +2,7 @@
 
 import { Loader2, ShieldAlert } from "lucide-react";
 import PostTxReceiptActions from "./PostTxReceiptActions";
+import type { WithdrawReceiptData } from "./receiptGenerator";
 
 interface ReviewDialogProps {
   isOpen: boolean;
@@ -10,6 +11,7 @@ interface ReviewDialogProps {
   isPending: boolean;
   stepStatus: string;
   txHash?: string | null;
+  lastReceipt?: WithdrawReceiptData | null;
   data: {
     fiatCurrency: string;
     localBankingMethod: string;
@@ -32,18 +34,19 @@ export default function ReviewDialog({
   isPending,
   stepStatus,
   txHash,
+  lastReceipt,
   data,
 }: ReviewDialogProps) {
   if (!isOpen) return null;
 
-  const feeCrypto = data.cryptoAmount * 0.1;
-  const decimals = data.asset === "ECOIN" ? 2 : 4;
-
-  const receiptPayload = {
-    operationType: "WITHDRAW" as const,
+  const receiptPayload: WithdrawReceiptData = lastReceipt ?? {
+    operationType: "WITHDRAW",
     ...data,
     txHash,
   };
+
+  const feeCrypto = receiptPayload.cryptoAmount * 0.1;
+  const decimals = receiptPayload.asset === "ECOIN" ? 2 : 4;
 
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -62,49 +65,51 @@ export default function ReviewDialog({
           <div className="flex justify-between">
             <span className="text-slate-400">Agente Credenciado</span>
             <span className="font-black text-rose-400">
-              {data.agentName || data.agentId}
+              {receiptPayload.agentName || receiptPayload.agentId}
             </span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-400">Método de Recebimento</span>
             <span className="font-bold text-amber-300">
-              {data.localBankingMethod}
+              {receiptPayload.localBankingMethod}
             </span>
           </div>
-          {data.agentPhone && (
+          {receiptPayload.agentPhone && (
             <div className="flex justify-between">
               <span className="text-slate-400">Contacto do Agente</span>
-              <span className="font-mono text-slate-200">{data.agentPhone}</span>
+              <span className="font-mono text-slate-200">
+                {receiptPayload.agentPhone}
+              </span>
             </div>
           )}
           <div className="flex justify-between">
             <span className="text-slate-400">Débito da Sua Carteira</span>
             <span className="font-black text-white">
-              {data.cryptoAmount.toFixed(decimals)} {data.asset}
+              {receiptPayload.cryptoAmount.toFixed(decimals)}{" "}
+              {receiptPayload.asset}
             </span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-400">Taxa de Protocolo (10%)</span>
             <span className="font-bold text-rose-400">
-              -{feeCrypto.toFixed(decimals)} {data.asset}
+              -{feeCrypto.toFixed(decimals)} {receiptPayload.asset}
             </span>
           </div>
           <hr className="border-slate-800" />
           <div className="flex justify-between text-sm font-black pt-1">
             <span className="text-white">
-              A Receber ({data.localBankingMethod})
+              A Receber ({receiptPayload.localBankingMethod})
             </span>
             <span className="text-emerald-400">
-              {data.netLocalToClient.toLocaleString("en-US", {
+              {receiptPayload.netLocalToClient.toLocaleString("en-US", {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
               })}{" "}
-              {data.fiatCurrency}
+              {receiptPayload.fiatCurrency}
             </span>
           </div>
         </div>
 
-        {/* Aparece APENAS depois da confirmação on-chain */}
         {txHash && (
           <PostTxReceiptActions
             statusLabel="Levantamento liquidado on-chain!"

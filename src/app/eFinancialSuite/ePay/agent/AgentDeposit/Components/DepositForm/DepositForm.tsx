@@ -10,6 +10,7 @@ import {
   EpayAssetSymbol,
 } from "@/hooks/ePayAgentSystem/useEpayAgentSystem";
 import { useEpayLiveRates } from "@/hooks/ePayAgentSystem/useEpayLiveRates";
+import type { DepositReceiptData } from "./Components";
 import DesktopAgentDeposit, {
   AgentDepositViewProps,
 } from "./Desktop/DesktopAgentDeposit";
@@ -36,6 +37,9 @@ function AgentDepositController() {
   const [localAmount, setLocalAmount] = useState("");
   const [isOpenReview, setIsOpenReview] = useState(false);
   const [txHash, setTxHash] = useState<string | null>(null);
+  const [lastReceipt, setLastReceipt] = useState<DepositReceiptData | null>(
+    null
+  );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -113,6 +117,23 @@ function AgentDepositController() {
         usdAmount: cryptoGross.toFixed(6),
       });
 
+      // Congela os dados reais da transação antes de limpar o formulário
+      setLastReceipt({
+        operationType: "DEPOSIT",
+        fiatCurrency,
+        localBankingMethod,
+        asset: selectedAsset,
+        clientCode,
+        clientWallet: targetWallet,
+        agentWallet: address,
+        localAmount: parsedLocal,
+        usdEquivalent,
+        cryptoGross,
+        clientNetCrypto,
+        agentCommissionUsd,
+        txHash: res.hash,
+      });
+
       setTxHash(res.hash);
       setLocalAmount("");
       setIsOpenReview(false);
@@ -144,6 +165,7 @@ function AgentDepositController() {
     isOpenReview,
     setIsOpenReview,
     txHash,
+    lastReceipt,
     errorMsg,
     setErrorMsg,
     tokenStatuses,

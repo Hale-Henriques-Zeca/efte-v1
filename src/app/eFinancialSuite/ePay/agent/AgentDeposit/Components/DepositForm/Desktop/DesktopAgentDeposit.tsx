@@ -18,6 +18,7 @@ import {
   ClientIdentifierInput,
   CryptoAmountPreview,
   CurrencySelector,
+  type DepositReceiptData,
   ExchangePreview,
   FeeBreakdown,
   LocalAmountInput,
@@ -59,6 +60,7 @@ export interface AgentDepositViewProps {
   isOpenReview: boolean;
   setIsOpenReview: (open: boolean) => void;
   txHash: string | null;
+  lastReceipt: DepositReceiptData | null;
   errorMsg: string | null;
   setErrorMsg: (msg: string | null) => void;
   tokenStatuses: TokenStatusMap;
@@ -96,8 +98,8 @@ export default function DesktopAgentDeposit(props: AgentDepositViewProps) {
     { id: "calculator" as const, label: "Calculator", icon: Calculator },
   ];
 
-  const receiptData = {
-    operationType: "DEPOSIT" as const,
+  const receiptData: DepositReceiptData = props.lastReceipt ?? {
+    operationType: "DEPOSIT",
     fiatCurrency: props.fiatCurrency,
     localBankingMethod: props.localBankingMethod,
     asset: props.selectedAsset,
@@ -117,13 +119,11 @@ export default function DesktopAgentDeposit(props: AgentDepositViewProps) {
       translate="no"
       className="notranslate min-h-screen bg-[#020617] text-slate-100 pt-24 lg:pt-28 p-6 lg:p-10 font-sans relative overflow-x-hidden"
     >
-      {/* Glows Ambientais Tricolor ePay */}
       <div className="fixed -top-24 -right-20 w-96 h-96 bg-emerald-600/15 rounded-full blur-3xl pointer-events-none" />
       <div className="fixed top-1/3 -left-20 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
       <div className="fixed -bottom-24 right-10 w-96 h-96 bg-red-600/15 rounded-full blur-3xl pointer-events-none" />
 
       <div className="max-w-[1440px] mx-auto flex flex-col lg:flex-row gap-8 relative z-10">
-        {/* SIDEBAR DESKTOP AGENTE EPAY */}
         <aside className="flex flex-col w-64 shrink-0 bg-[#07111e]/90 backdrop-blur-xl border border-slate-800/90 rounded-3xl p-4 h-fit sticky top-28 gap-2 shadow-2xl">
           <Link
             href="/eFinancialSuite/ePay"
@@ -170,9 +170,7 @@ export default function DesktopAgentDeposit(props: AgentDepositViewProps) {
           })}
         </aside>
 
-        {/* CONTEÚDO PRINCIPAL */}
         <div className="flex-1 min-w-0 space-y-6">
-          {/* HEADER EPAY AGENTE */}
           <div className="flex flex-wrap justify-between items-center gap-4 bg-[#07111e]/90 border border-slate-800/90 p-6 rounded-3xl backdrop-blur-xl">
             <div>
               <div className="flex items-center gap-2 mb-1">
@@ -224,7 +222,6 @@ export default function DesktopAgentDeposit(props: AgentDepositViewProps) {
                 exit={{ opacity: 0, y: -10 }}
                 className="grid grid-cols-1 lg:grid-cols-12 gap-6"
               >
-                {/* COLUNA ESQUERDA: TERMINAL POS DO AGENTE */}
                 <div className="lg:col-span-7 bg-[#07111e]/95 border border-slate-800/90 rounded-3xl p-6 space-y-5 shadow-2xl">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
@@ -348,7 +345,6 @@ export default function DesktopAgentDeposit(props: AgentDepositViewProps) {
                   />
                 </div>
 
-                {/* COLUNA DIREITA: QR DO AGENTE + INSTRUÇÕES */}
                 <div className="lg:col-span-5 space-y-6">
                   <AgentQrPassport />
 
@@ -424,6 +420,7 @@ export default function DesktopAgentDeposit(props: AgentDepositViewProps) {
         isPending={props.isPending}
         stepStatus={props.stepStatus}
         txHash={props.txHash}
+        lastReceipt={props.lastReceipt}
         agentWallet={props.address}
         data={{
           fiatCurrency: props.fiatCurrency,
