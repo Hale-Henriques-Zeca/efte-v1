@@ -226,6 +226,283 @@ export function openReceiptPrintWindow(data: TransactionReceiptData): void {
   }
 }
 
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+export async function generateReceiptPngBlob(
+  data: TransactionReceiptData
+): Promise<{ blob: Blob; filename: string } | null> {
+  if (typeof document === "undefined") return null;
+
+  const t = getReceiptTranslations(data.fiatCurrency);
+  const isWithdraw = data.operationType === "WITHDRAW";
+  const prefix = isWithdraw ? "EPAY-WDR" : "EPAY-DEP";
+  const receiptId = `${prefix}-${Date.now().toString().slice(-6)}`;
+  const timestamp = new Date().toLocaleString("en-GB");
+  const decimals = data.asset === "ECOIN" ? 2 : 4;
+
+  const accent = isWithdraw ? "#e11d48" : "#10b981";
+  const subColor = isWithdraw ? "#e11d48" : "#059669";
+  const title = isWithdraw ? t.withdrawTitle : t.depositTitle;
+
+  const rows: Array<{ label: string; value: string; mono?: boolean }> = [];
+  let totalLabel = "";
+  let totalValue = "";
+
+  if (isWithdraw) {
+    const protocolFeeCrypto = Math.max(data.cryptoAmount * 0.1, 0);
+    const netCryptoToAgent = Math.max(data.cryptoAmount * 0.9, 0);
+    const formattedLocal = data.netLocalToClient.toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+
+    rows.push({ label: t.agentLabel, value: data.agentName || data.agentId });
+    rows.push({
+      label: t.agentWalletLabel,
+      value: data.agentWallet || "N/A",
+      mono: true,
+    });
+    if (data.agentPhone) {
+      rows.push({ label: t.phoneLabel, value: data.agentPhone });
+    }
+    rows.push({ label: t.channelLabel, value: data.localBankingMethod });
+    rows.push({
+      label: t.debitLabel,
+      value: `${data.cryptoAmount.toFixed(decimals)} ${data.asset} ($${data.usdValue.toFixed(2)})`,
+    });
+    rows.push({
+      label: t.protocolFeeLabel,
+      value: `-${protocolFeeCrypto.toFixed(decimals)} ${data.asset}`,
+    });
+    rows.push({
+      label: t.netAgentLabel,
+      value: `${netCryptoToAgent.toFixed(decimals)} ${data.asset}`,
+    });
+
+    totalLabel = `${t.receiveLocalLabel} (${data.localBankingMethod})`;
+    totalValue = `${formattedLocal} ${data.fiatCurrency}`;
+  } else {
+    const protocolFeeCrypto = Math.max(data.cryptoGross * 0.1, 0);
+
+    if (data.clientCode) {
+      rows.push({ label: t.clientCodeLabel, value: data.clientCode });
+    }
+    rows.push({
+      label: t.clientWalletLabel,
+      value: data.clientWallet || "N/A",
+      mono: true,
+    });
+    if (data.agentWallet) {
+      rows.push({
+        label: t.agentWalletLabel,
+        value: data.agentWallet,
+        mono: true,
+      });
+    }
+    rows.push({ label: t.channelLabel, value: data.localBankingMethod });
+    rows.push({
+      label: t.localAmountLabel,
+      value: `${data.localAmount.toFixed(2)} ${data.fiatCurrency} ($${data.usdEquivalent.toFixed(2)} USD)`,
+    });
+    rows.push({
+      label: t.protocolFeeLabel,
+      value: `-${protocolFeeCrypto.toFixed(decimals)} ${data.asset}`,
+    });
+    rows.push({
+      label: t.agentCommissionLabel,
+      value: `+$${data.agentCommissionUsd.toFixed(4)} USD`,
+    });
+
+    totalLabel = t.creditClientLabel;
+    totalValue = `${data.clientNetCrypto.toFixed(decimals)} ${data.asset}`;
+  }
+
+  const width = 760;
+  const pad = 36;
+  const cardX = pad;
+  const cardY = pad;
+  const cardW = width - pad * 2;
+  const rowH = 42;
+  const headerH = 148;
+  const totalH = 64;
+  const txBoxH = 74;
+  const cardH = headerH + rows.length * rowH + 24 + totalH + 20 + txBoxH + 36;
+  const height = cardH + pad * 2;
+
+  const dpr = 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = width * dpr;
+  canvas.height = height * dpr;
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.scale(dpr, dpr);
+
+  // Fundo externo
+  ctx.fillStyle = "#f8fafc";
+  ctx.fillRect(0, 0, width, height);
+
+  // Card principal
+  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 20);
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = accent;
+  ctx.stroke();
+
+  // Barra tricolor ePay
+  const barX = cardX + 32;
+  const barY = cardY + 28;
+  const barTotalW = cardW - 64;
+  const segW = (barTotalW - 12) / 3;
+  const colors = ["#10b981", "#f59e0b", "#ef4444"];
+  colors.forEach((color, idx) => {
+    drawRoundedRect(ctx, barX + idx * (segW + 6), barY, segW, 7, 4);
+    ctx.fillStyle = color;
+    ctx.fill();
+  });
+
+  // Título
+  ctx.fillStyle = "#020617";
+  ctx.font = "900 22px Arial, Helvetica, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText(title, barX, barY + 42, barTotalW);
+
+  // Subtítulo
+  ctx.fillStyle = subColor;
+  ctx.font = "bold 12px Arial, Helvetica, sans-serif";
+  ctx.fillText(t.subtitle.toUpperCase(), barX, barY + 64, barTotalW);
+
+  // Meta (Ref / Date)
+  ctx.fillStyle = "#475569";
+  ctx.font = "12px Arial, Helvetica, sans-serif";
+  const refPrefix = isWithdraw ? t.refLabel : t.receiptLabel;
+  ctx.textAlign = "left";
+  ctx.fillText(`${refPrefix}: ${receiptId}`, barX, barY + 96);
+  ctx.textAlign = "right";
+  ctx.fillText(`${t.dateLabel}: ${timestamp}`, barX + barTotalW, barY + 96);
+
+  // Linha tracejada
+  ctx.save();
+  ctx.setLineDash([6, 5]);
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(barX, barY + 112);
+  ctx.lineTo(barX + barTotalW, barY + 112);
+  ctx.stroke();
+  ctx.restore();
+
+  // Linhas de dados
+  let curY = cardY + headerH;
+  rows.forEach((row) => {
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#64748b";
+    ctx.font = "14px Arial, Helvetica, sans-serif";
+    ctx.fillText(row.label, barX, curY + 24);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#0f172a";
+    ctx.font = row.mono
+      ? "bold 12px monospace"
+      : "bold 14px Arial, Helvetica, sans-serif";
+    const maxValW = barTotalW * 0.62;
+    ctx.fillText(row.value, barX + barTotalW, curY + 24, maxValW);
+
+    ctx.strokeStyle = "#f1f5f9";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(barX, curY + rowH);
+    ctx.lineTo(barX + barTotalW, curY + rowH);
+    ctx.stroke();
+
+    curY += rowH;
+  });
+
+  // Box Total
+  curY += 20;
+  drawRoundedRect(ctx, barX, curY, barTotalW, totalH, 12);
+  ctx.fillStyle = "#ecfdf5";
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = "#10b981";
+  ctx.stroke();
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#065f46";
+  ctx.font = "900 15px Arial, Helvetica, sans-serif";
+  ctx.fillText(totalLabel, barX + 18, curY + 38, barTotalW * 0.58);
+
+  ctx.textAlign = "right";
+  ctx.font = "900 18px Arial, Helvetica, sans-serif";
+  ctx.fillText(totalValue, barX + barTotalW - 18, curY + 38, barTotalW * 0.38);
+
+  // Box Status / TX
+  curY += totalH + 18;
+  drawRoundedRect(ctx, barX, curY, barTotalW, txBoxH, 10);
+  ctx.fillStyle = "#f1f5f9";
+  ctx.fill();
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#334155";
+  ctx.font = "bold 12px Arial, Helvetica, sans-serif";
+  const txHeader = data.txHash ? `${t.statusLabel}: ${t.confirmedTx}` : `${t.statusLabel}: ${t.preSignTx}`;
+  ctx.fillText(txHeader, barX + 16, curY + 28, barTotalW - 32);
+
+  if (data.txHash) {
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "11px monospace";
+    ctx.fillText(data.txHash, barX + 16, curY + 52, barTotalW - 32);
+  }
+
+  return new Promise((resolve) => {
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) return resolve(null);
+        resolve({ blob, filename: `${receiptId}.png` });
+      },
+      "image/png",
+      1
+    );
+  });
+}
+
+export async function downloadReceiptPng(
+  data: TransactionReceiptData
+): Promise<boolean> {
+  const result = await generateReceiptPngBlob(data);
+  if (!result) return false;
+
+  const url = URL.createObjectURL(result.blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = result.filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+  return true;
+}
+
 export async function shareReceiptToClient(
   data: TransactionReceiptData
 ): Promise<"shared" | "copied" | "none"> {

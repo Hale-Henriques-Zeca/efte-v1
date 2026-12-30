@@ -28,6 +28,9 @@ export interface ReceiptTranslations {
   viewBscScan: string;
   settledBanner: string;
   downloadPdf: string;
+  downloadPng: string;
+  generatingPng: string;
+  pngDownloaded: string;
   sendToClient: string;
   copiedSummary: string;
   shareTitlePrefix: string;
@@ -109,6 +112,9 @@ const TRANSLATIONS: Record<ReceiptLang, ReceiptTranslations> = {
     viewBscScan: "View on BscScan",
     settledBanner: "Settled on-chain!",
     downloadPdf: "Download PDF",
+    downloadPng: "Download PNG",
+    generatingPng: "Generating...",
+    pngDownloaded: "PNG Saved",
     sendToClient: "Send to Client",
     copiedSummary: "Summary Copied",
     shareTitlePrefix: "ePay Receipt",
@@ -139,6 +145,9 @@ const TRANSLATIONS: Record<ReceiptLang, ReceiptTranslations> = {
     viewBscScan: "Ver no BscScan",
     settledBanner: "Liquidado on-chain!",
     downloadPdf: "Baixar PDF",
+    downloadPng: "Baixar PNG",
+    generatingPng: "Gerando...",
+    pngDownloaded: "PNG Salvo",
     sendToClient: "Enviar ao Cliente",
     copiedSummary: "Resumo Copiado",
     shareTitlePrefix: "Comprovativo ePay",
@@ -169,6 +178,9 @@ const TRANSLATIONS: Record<ReceiptLang, ReceiptTranslations> = {
     viewBscScan: "Voir sur BscScan",
     settledBanner: "Réglé on-chain !",
     downloadPdf: "Télécharger PDF",
+    downloadPng: "Télécharger PNG",
+    generatingPng: "Génération...",
+    pngDownloaded: "PNG Enregistré",
     sendToClient: "Envoyer au Client",
     copiedSummary: "Résumé Copié",
     shareTitlePrefix: "Reçu ePay",
@@ -199,6 +211,9 @@ const TRANSLATIONS: Record<ReceiptLang, ReceiptTranslations> = {
     viewBscScan: "Ver en BscScan",
     settledBanner: "¡Liquidado on-chain!",
     downloadPdf: "Descargar PDF",
+    downloadPng: "Descargar PNG",
+    generatingPng: "Generando...",
+    pngDownloaded: "PNG Guardado",
     sendToClient: "Enviar al Cliente",
     copiedSummary: "Resumen Copiado",
     shareTitlePrefix: "Comprobante ePay",
@@ -229,6 +244,9 @@ const TRANSLATIONS: Record<ReceiptLang, ReceiptTranslations> = {
     viewBscScan: "Auf BscScan ansehen",
     settledBanner: "On-Chain abgewickelt!",
     downloadPdf: "PDF herunterladen",
+    downloadPng: "PNG herunterladen",
+    generatingPng: "Erstellen...",
+    pngDownloaded: "PNG gespeichert",
     sendToClient: "An Kunden senden",
     copiedSummary: "Zusammenfassung kopiert",
     shareTitlePrefix: "ePay Beleg",
@@ -259,6 +277,9 @@ const TRANSLATIONS: Record<ReceiptLang, ReceiptTranslations> = {
     viewBscScan: "عرض على BscScan",
     settledBanner: "تمت التسوية على السلسلة!",
     downloadPdf: "تحميل PDF",
+    downloadPng: "تحميل PNG",
+    generatingPng: "جاري الإنشاء...",
+    pngDownloaded: "تم حفظ PNG",
     sendToClient: "إرسال للعميل",
     copiedSummary: "تم نسخ الملخص",
     shareTitlePrefix: "إيصال ePay",
@@ -289,6 +310,9 @@ const TRANSLATIONS: Record<ReceiptLang, ReceiptTranslations> = {
     viewBscScan: "在 BscScan 查看",
     settledBanner: "链上已结算！",
     downloadPdf: "下载 PDF",
+    downloadPng: "下载 PNG",
+    generatingPng: "生成中...",
+    pngDownloaded: "PNG 已保存",
     sendToClient: "发送给客户",
     copiedSummary: "已复制摘要",
     shareTitlePrefix: "ePay 凭证",
@@ -319,6 +343,9 @@ const TRANSLATIONS: Record<ReceiptLang, ReceiptTranslations> = {
     viewBscScan: "BscScan で確認",
     settledBanner: "オンチェーン決済完了！",
     downloadPdf: "PDFをダウンロード",
+    downloadPng: "PNGをダウンロード",
+    generatingPng: "生成中...",
+    pngDownloaded: "PNGを保存しました",
     sendToClient: "クライアントに送信",
     copiedSummary: "要約をコピーしました",
     shareTitlePrefix: "ePay レシート",

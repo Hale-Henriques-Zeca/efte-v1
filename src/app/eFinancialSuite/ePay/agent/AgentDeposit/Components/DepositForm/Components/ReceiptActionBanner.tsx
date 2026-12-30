@@ -1,12 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ExternalLink, FileDown, Share2 } from "lucide-react";
 import {
+  Check,
+  ExternalLink,
+  FileDown,
+  ImageDown,
+  Loader2,
+  Share2,
+} from "lucide-react";
+import {
+  downloadReceiptPng,
   openReceiptPrintWindow,
   shareReceiptToClient,
   TransactionReceiptData,
 } from "./receiptGenerator";
+import { getReceiptTranslations } from "./receiptLocale";
 
 interface ReceiptActionBannerProps {
   receipt: TransactionReceiptData;
@@ -18,6 +27,20 @@ export default function ReceiptActionBanner({
   statusLabel = "Depósito liquidado on-chain!",
 }: ReceiptActionBannerProps) {
   const [sharedState, setSharedState] = useState<"idle" | "copied" | "shared">("idle");
+  const [pngState, setPngState] = useState<"idle" | "loading" | "done">("idle");
+
+  const t = getReceiptTranslations(receipt.fiatCurrency);
+
+  const handleDownloadPng = async () => {
+    setPngState("loading");
+    const ok = await downloadReceiptPng(receipt);
+    if (ok) {
+      setPngState("done");
+      setTimeout(() => setPngState("idle"), 2500);
+    } else {
+      setPngState("idle");
+    }
+  };
 
   const handleShare = async () => {
     const result = await shareReceiptToClient(receipt);
@@ -53,14 +76,38 @@ export default function ReceiptActionBanner({
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <button
           type="button"
           onClick={() => openReceiptPrintWindow(receipt)}
           className="h-9 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-[11px] font-black flex items-center justify-center gap-1.5 transition cursor-pointer"
         >
-          <FileDown className="w-3.5 h-3.5" />
-          <span>Baixar Comprovativo</span>
+          <FileDown className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">{t.downloadPdf}</span>
+        </button>
+
+        <button
+          type="button"
+          disabled={pngState === "loading"}
+          onClick={handleDownloadPng}
+          className="h-9 px-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 disabled:opacity-60 border border-cyan-500/40 text-cyan-300 text-[11px] font-black flex items-center justify-center gap-1.5 transition cursor-pointer"
+        >
+          {pngState === "loading" ? (
+            <>
+              <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />
+              <span className="truncate">{t.generatingPng}</span>
+            </>
+          ) : pngState === "done" ? (
+            <>
+              <Check className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{t.pngDownloaded}</span>
+            </>
+          ) : (
+            <>
+              <ImageDown className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{t.downloadPng}</span>
+            </>
+          )}
         </button>
 
         <button
@@ -70,13 +117,13 @@ export default function ReceiptActionBanner({
         >
           {sharedState === "copied" ? (
             <>
-              <Check className="w-3.5 h-3.5" />
-              <span>Resumo Copiado</span>
+              <Check className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{t.copiedSummary}</span>
             </>
           ) : (
             <>
-              <Share2 className="w-3.5 h-3.5" />
-              <span>Enviar ao Cliente</span>
+              <Share2 className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">{t.sendToClient}</span>
             </>
           )}
         </button>
