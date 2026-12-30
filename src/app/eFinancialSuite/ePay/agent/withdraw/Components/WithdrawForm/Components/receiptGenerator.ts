@@ -38,6 +38,13 @@ export interface WithdrawReceiptData {
 
 export type TransactionReceiptData = DepositReceiptData | WithdrawReceiptData;
 
+const EPAY_LOGO_SRC = "/ePayLogo/ePayLogo.png";
+
+function getLogoUrl(): string {
+  if (typeof window === "undefined") return EPAY_LOGO_SRC;
+  return `${window.location.origin}${EPAY_LOGO_SRC}`;
+}
+
 export function generateReceiptHtml(data: TransactionReceiptData): {
   receiptId: string;
   timestamp: string;
@@ -51,6 +58,7 @@ export function generateReceiptHtml(data: TransactionReceiptData): {
   const timestamp = new Date().toLocaleString("en-GB");
   const decimals = data.asset === "ECOIN" ? 2 : 4;
   const bscScanUrl = data.txHash ? `https://bscscan.com/tx/${data.txHash}` : "";
+  const logoUrl = getLogoUrl();
 
   if (isWithdraw) {
     const protocolFeeCrypto = Math.max(data.cryptoAmount * 0.1, 0);
@@ -84,25 +92,30 @@ export function generateReceiptHtml(data: TransactionReceiptData): {
         <title>${t.withdrawTitle} - ${receiptId}</title>
         <style>
           body { font-family: Arial, Helvetica, sans-serif; background: #f8fafc; color: #0f172a; padding: 32px; }
-          .card { max-width: 620px; margin: 0 auto; background: #ffffff; border: 2px solid #e11d48; border-radius: 16px; padding: 28px; }
-          .bar { display: flex; gap: 6px; margin-bottom: 12px; }
-          .bar span { height: 6px; flex: 1; border-radius: 4px; }
+          .card { max-width: 620px; margin: 0 auto; background: #ffffff; border: 3px solid #e11d48; border-radius: 20px; padding: 28px; }
+          .header { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+          .logo { width: 132px; height: 74px; object-fit: contain; border-radius: 10px; background: transparent; }
+          .bar { display: flex; gap: 8px; flex: 1; }
+          .bar span { height: 9px; flex: 1; border-radius: 999px; }
           .title { font-size: 20px; font-weight: 900; margin: 0; color: #020617; }
           .sub { font-size: 11px; color: #e11d48; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
           .meta { display: flex; justify-content: space-between; font-size: 11px; color: #475569; margin: 16px 0; padding-bottom: 12px; border-bottom: 1px dashed #cbd5e1; }
           .row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 13px; border-bottom: 1px solid #f1f5f9; gap: 12px; }
           .row span:first-child { color: #64748b; }
           .row span:last-child { font-weight: 700; color: #0f172a; text-align: right; }
-          .total { display: flex; justify-content: space-between; padding: 14px; margin-top: 14px; background: #ecfdf5; border: 1px solid #10b981; border-radius: 10px; font-size: 15px; font-weight: 900; color: #065f46; }
-          .note { margin-top: 18px; font-size: 11px; color: #475569; background: #f1f5f9; padding: 12px; border-radius: 8px; word-break: break-all; }
+          .total { display: flex; justify-content: space-between; padding: 14px; margin-top: 14px; background: #ecfdf5; border: 1.5px solid #10b981; border-radius: 12px; font-size: 15px; font-weight: 900; color: #065f46; }
+          .note { margin-top: 18px; font-size: 11px; color: #475569; background: #f1f5f9; padding: 12px; border-radius: 10px; word-break: break-all; }
         </style>
       </head>
       <body>
         <div class="card">
-          <div class="bar">
-            <span style="background:#10b981"></span>
-            <span style="background:#f59e0b"></span>
-            <span style="background:#ef4444"></span>
+          <div class="header">
+            <img class="logo" src="${logoUrl}" alt="ePay Logo" />
+            <div class="bar">
+              <span style="background:#10b981"></span>
+              <span style="background:#f59e0b"></span>
+              <span style="background:#ef4444"></span>
+            </div>
           </div>
           <h1 class="title">${t.withdrawTitle}</h1>
           <div class="sub">${t.subtitle}</div>
@@ -162,25 +175,30 @@ export function generateReceiptHtml(data: TransactionReceiptData): {
       <title>${t.depositTitle} - ${receiptId}</title>
       <style>
         body { font-family: Arial, Helvetica, sans-serif; background: #f8fafc; color: #0f172a; padding: 32px; }
-        .card { max-width: 620px; margin: 0 auto; background: #ffffff; border: 2px solid #10b981; border-radius: 16px; padding: 28px; }
-        .bar { display: flex; gap: 6px; margin-bottom: 12px; }
-        .bar span { height: 6px; flex: 1; border-radius: 4px; }
+        .card { max-width: 620px; margin: 0 auto; background: #ffffff; border: 3px solid #10b981; border-radius: 20px; padding: 28px; }
+        .header { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+        .logo { width: 132px; height: 74px; object-fit: contain; border-radius: 10px; background: transparent; }
+        .bar { display: flex; gap: 8px; flex: 1; }
+        .bar span { height: 9px; flex: 1; border-radius: 999px; }
         .title { font-size: 20px; font-weight: 900; margin: 0; color: #020617; }
         .sub { font-size: 11px; color: #059669; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
         .meta { display: flex; justify-content: space-between; font-size: 11px; color: #475569; margin: 16px 0; padding-bottom: 12px; border-bottom: 1px dashed #cbd5e1; }
         .row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 13px; border-bottom: 1px solid #f1f5f9; gap: 12px; }
         .row span:first-child { color: #64748b; }
         .row span:last-child { font-weight: 700; color: #0f172a; text-align: right; }
-        .total { display: flex; justify-content: space-between; padding: 14px; margin-top: 14px; background: #ecfdf5; border: 1px solid #10b981; border-radius: 10px; font-size: 15px; font-weight: 900; color: #065f46; }
-        .note { margin-top: 18px; font-size: 11px; color: #475569; background: #f1f5f9; padding: 12px; border-radius: 8px; word-break: break-all; }
+        .total { display: flex; justify-content: space-between; padding: 14px; margin-top: 14px; background: #ecfdf5; border: 1.5px solid #10b981; border-radius: 12px; font-size: 15px; font-weight: 900; color: #065f46; }
+        .note { margin-top: 18px; font-size: 11px; color: #475569; background: #f1f5f9; padding: 12px; border-radius: 10px; word-break: break-all; }
       </style>
     </head>
     <body>
       <div class="card">
-        <div class="bar">
-          <span style="background:#10b981"></span>
-          <span style="background:#f59e0b"></span>
-          <span style="background:#ef4444"></span>
+        <div class="header">
+          <img class="logo" src="${logoUrl}" alt="ePay Logo" />
+          <div class="bar">
+            <span style="background:#10b981"></span>
+            <span style="background:#f59e0b"></span>
+            <span style="background:#ef4444"></span>
+          </div>
         </div>
         <h1 class="title">${t.depositTitle}</h1>
         <div class="sub">${t.subtitle}</div>
@@ -224,6 +242,58 @@ export function openReceiptPrintWindow(data: TransactionReceiptData): void {
     printWindow.document.write(html);
     printWindow.document.close();
   }
+}
+
+function loadImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    if (typeof Image === "undefined") return resolve(null);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+function createKeyedLogoCanvas(img: HTMLImageElement): HTMLCanvasElement | null {
+  if (typeof document === "undefined") return null;
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  if (!w || !h) return null;
+
+  const off = document.createElement("canvas");
+  off.width = w;
+  off.height = h;
+  const octx = off.getContext("2d");
+  if (!octx) return null;
+
+  octx.drawImage(img, 0, 0, w, h);
+
+  try {
+    const imageData = octx.getImageData(0, 0, w, h);
+    const px = imageData.data;
+
+    for (let i = 0; i < px.length; i += 4) {
+      const r = px[i];
+      const g = px[i + 1];
+      const b = px[i + 2];
+      const maxC = Math.max(r, g, b);
+      const minC = Math.min(r, g, b);
+      const sat = maxC - minC;
+
+      if (maxC < 28 && sat < 18) {
+        px[i + 3] = 0;
+      } else if (maxC < 52 && sat < 14) {
+        px[i + 3] = Math.round(((maxC - 28) / 24) * px[i + 3]);
+      }
+    }
+
+    octx.putImageData(imageData, 0, 0);
+  } catch {
+    // Mantém original se houver restrição de canvas
+  }
+
+  return off;
 }
 
 function drawRoundedRect(
@@ -276,14 +346,8 @@ export async function generateReceiptPngBlob(
     });
 
     rows.push({ label: t.agentLabel, value: data.agentName || data.agentId });
-    rows.push({
-      label: t.agentWalletLabel,
-      value: data.agentWallet || "N/A",
-      mono: true,
-    });
-    if (data.agentPhone) {
-      rows.push({ label: t.phoneLabel, value: data.agentPhone });
-    }
+    rows.push({ label: t.agentWalletLabel, value: data.agentWallet || "N/A", mono: true });
+    if (data.agentPhone) rows.push({ label: t.phoneLabel, value: data.agentPhone });
     rows.push({ label: t.channelLabel, value: data.localBankingMethod });
     rows.push({
       label: t.debitLabel,
@@ -303,21 +367,9 @@ export async function generateReceiptPngBlob(
   } else {
     const protocolFeeCrypto = Math.max(data.cryptoGross * 0.1, 0);
 
-    if (data.clientCode) {
-      rows.push({ label: t.clientCodeLabel, value: data.clientCode });
-    }
-    rows.push({
-      label: t.clientWalletLabel,
-      value: data.clientWallet || "N/A",
-      mono: true,
-    });
-    if (data.agentWallet) {
-      rows.push({
-        label: t.agentWalletLabel,
-        value: data.agentWallet,
-        mono: true,
-      });
-    }
+    if (data.clientCode) rows.push({ label: t.clientCodeLabel, value: data.clientCode });
+    rows.push({ label: t.clientWalletLabel, value: data.clientWallet || "N/A", mono: true });
+    if (data.agentWallet) rows.push({ label: t.agentWalletLabel, value: data.agentWallet, mono: true });
     rows.push({ label: t.channelLabel, value: data.localBankingMethod });
     rows.push({
       label: t.localAmountLabel,
@@ -342,7 +394,7 @@ export async function generateReceiptPngBlob(
   const cardY = pad;
   const cardW = width - pad * 2;
   const rowH = 42;
-  const headerH = 148;
+  const headerH = 216;
   const totalH = 64;
   const txBoxH = 74;
   const cardH = headerH + rows.length * rowH + 24 + totalH + 20 + txBoxH + 36;
@@ -360,48 +412,76 @@ export async function generateReceiptPngBlob(
   ctx.fillStyle = "#f8fafc";
   ctx.fillRect(0, 0, width, height);
 
-  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 20);
+  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 24);
   ctx.fillStyle = "#ffffff";
   ctx.fill();
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 3.5;
   ctx.strokeStyle = accent;
   ctx.stroke();
 
   const barX = cardX + 32;
   const barY = cardY + 28;
   const barTotalW = cardW - 64;
-  const segW = (barTotalW - 12) / 3;
-  const colors = ["#10b981", "#f59e0b", "#ef4444"];
-  colors.forEach((color, idx) => {
-    drawRoundedRect(ctx, barX + idx * (segW + 6), barY, segW, 7, 4);
+
+  const logoImg = await loadImage(getLogoUrl());
+  const logoBoxW = 132;
+  const logoBoxH = 74;
+
+  if (logoImg) {
+    const ratio = logoImg.naturalWidth / (logoImg.naturalHeight || 1);
+    let drawW = logoBoxW;
+    let drawH = drawW / ratio;
+
+    if (drawH > logoBoxH) {
+      drawH = logoBoxH;
+      drawW = drawH * ratio;
+    }
+
+    const drawX = barX + (logoBoxW - drawW) / 2;
+    const drawY = barY + (logoBoxH - drawH) / 2 - 4;
+    const keyedLogo = createKeyedLogoCanvas(logoImg);
+
+    ctx.save();
+    drawRoundedRect(ctx, drawX, drawY, drawW, drawH, 10);
+    ctx.clip();
+    ctx.drawImage(keyedLogo || logoImg, drawX, drawY, drawW, drawH);
+    ctx.restore();
+  }
+
+  const tricolorX = logoImg ? barX + logoBoxW + 18 : barX;
+  const tricolorW = logoImg ? barTotalW - logoBoxW - 18 : barTotalW;
+  const segW = (tricolorW - 16) / 3;
+  ["#10b981", "#f59e0b", "#ef4444"].forEach((color, idx) => {
+    drawRoundedRect(ctx, tricolorX + idx * (segW + 8), barY + 26, segW, 10, 5);
     ctx.fillStyle = color;
     ctx.fill();
   });
 
+  const textBaseY = barY + 86;
   ctx.fillStyle = "#020617";
   ctx.font = "900 22px Arial, Helvetica, sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText(title, barX, barY + 42, barTotalW);
+  ctx.fillText(title, barX, textBaseY + 24, barTotalW);
 
   ctx.fillStyle = subColor;
   ctx.font = "bold 12px Arial, Helvetica, sans-serif";
-  ctx.fillText(t.subtitle.toUpperCase(), barX, barY + 64, barTotalW);
+  ctx.fillText(t.subtitle.toUpperCase(), barX, textBaseY + 46, barTotalW);
 
   ctx.fillStyle = "#475569";
   ctx.font = "12px Arial, Helvetica, sans-serif";
   const refPrefix = isWithdraw ? t.refLabel : t.receiptLabel;
   ctx.textAlign = "left";
-  ctx.fillText(`${refPrefix}: ${receiptId}`, barX, barY + 96);
+  ctx.fillText(`${refPrefix}: ${receiptId}`, barX, textBaseY + 78);
   ctx.textAlign = "right";
-  ctx.fillText(`${t.dateLabel}: ${timestamp}`, barX + barTotalW, barY + 96);
+  ctx.fillText(`${t.dateLabel}: ${timestamp}`, barX + barTotalW, textBaseY + 78);
 
   ctx.save();
   ctx.setLineDash([6, 5]);
   ctx.strokeStyle = "#cbd5e1";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(barX, barY + 112);
-  ctx.lineTo(barX + barTotalW, barY + 112);
+  ctx.moveTo(barX, textBaseY + 94);
+  ctx.lineTo(barX + barTotalW, textBaseY + 94);
   ctx.stroke();
   ctx.restore();
 
@@ -414,11 +494,8 @@ export async function generateReceiptPngBlob(
 
     ctx.textAlign = "right";
     ctx.fillStyle = "#0f172a";
-    ctx.font = row.mono
-      ? "bold 12px monospace"
-      : "bold 14px Arial, Helvetica, sans-serif";
-    const maxValW = barTotalW * 0.62;
-    ctx.fillText(row.value, barX + barTotalW, curY + 24, maxValW);
+    ctx.font = row.mono ? "bold 12px monospace" : "bold 14px Arial, Helvetica, sans-serif";
+    ctx.fillText(row.value, barX + barTotalW, curY + 24, barTotalW * 0.62);
 
     ctx.strokeStyle = "#f1f5f9";
     ctx.lineWidth = 1;
@@ -455,9 +532,7 @@ export async function generateReceiptPngBlob(
   ctx.textAlign = "left";
   ctx.fillStyle = "#334155";
   ctx.font = "bold 12px Arial, Helvetica, sans-serif";
-  const txHeader = data.txHash
-    ? `${t.statusLabel}: ${t.confirmedTx}`
-    : `${t.statusLabel}: ${t.preSignTx}`;
+  const txHeader = data.txHash ? `${t.statusLabel}: ${t.confirmedTx}` : `${t.statusLabel}: ${t.preSignTx}`;
   ctx.fillText(txHeader, barX + 16, curY + 28, barTotalW - 32);
 
   if (data.txHash) {

@@ -17,17 +17,19 @@ import {
 } from "./receiptGenerator";
 import { getReceiptTranslations } from "./receiptLocale";
 
-interface ReceiptActionBannerProps {
+interface PostTxReceiptActionsProps {
   receipt: TransactionReceiptData;
   statusLabel?: string;
 }
 
-export default function ReceiptActionBanner({
+export default function PostTxReceiptActions({
   receipt,
-  statusLabel = "Depósito liquidado on-chain!",
-}: ReceiptActionBannerProps) {
+  statusLabel,
+}: PostTxReceiptActionsProps) {
   const [sharedState, setSharedState] = useState<"idle" | "copied" | "shared">("idle");
   const [pngState, setPngState] = useState<"idle" | "loading" | "done">("idle");
+
+  if (!receipt.txHash) return null;
 
   const t = getReceiptTranslations(receipt.fiatCurrency);
 
@@ -43,37 +45,35 @@ export default function ReceiptActionBanner({
   };
 
   const handleShare = async () => {
-    const result = await shareReceiptToClient(receipt);
-    if (result === "copied") {
+    const res = await shareReceiptToClient(receipt);
+    if (res === "copied") {
       setSharedState("copied");
       setTimeout(() => setSharedState("idle"), 2500);
-    } else if (result === "shared") {
+    } else if (res === "shared") {
       setSharedState("shared");
       setTimeout(() => setSharedState("idle"), 2500);
     }
   };
 
   return (
-    <div className="rounded-2xl bg-emerald-950/35 border border-emerald-500/35 p-3.5 space-y-3">
+    <div className="rounded-2xl bg-emerald-950/40 border border-emerald-500/40 p-3.5 space-y-3">
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className="font-bold text-emerald-300 flex items-center gap-1.5">
           <span className="w-4 h-4 rounded-full border border-emerald-400 inline-flex items-center justify-center text-[10px]">
             ✓
           </span>
-          {statusLabel}
+          {statusLabel || t.settledBanner}
         </span>
 
-        {receipt.txHash && (
-          <a
-            href={`https://bscscan.com/tx/${receipt.txHash}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-emerald-300 hover:text-emerald-200 font-bold inline-flex items-center gap-1 underline underline-offset-2"
-          >
-            <span>BscScan</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
-        )}
+        <a
+          href={`https://bscscan.com/tx/${receipt.txHash}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-emerald-300 hover:text-emerald-200 font-bold inline-flex items-center gap-1 underline underline-offset-2"
+        >
+          <span>BscScan</span>
+          <ExternalLink className="w-3.5 h-3.5" />
+        </a>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
