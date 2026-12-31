@@ -8,11 +8,9 @@ import Section from "../components/ui/Section";
 import MarketOverview from "../components/market/MarketOverview";
 import LearnCarousel from "../components/learn/LearnCarousel";
 import FinancialSuite from "../app/eFinancialSuite/page";
-import TradingMarketPage from "../app/trading-market/page";
-import DerivativesPage from "../app/derivatives/page";
+import EcoinMarketHub from "@/components/ecmBot/EcoinMarketHub";
 import BetMarketsPage from "../app/bet-markets/page";
 import EarnPage from "../app/earn/page";
-import AILabsPage from "../app/ai-labs/page";
 import HeroButtons from "../components/HeroButtons";
 import {
   AlertTriangle,
@@ -238,14 +236,9 @@ export default function Home() {
       {/* ================== EFTE TRADING & MARKET HUB ================== */}
       <div id="trading-market" className="w-full scroll-mt-28">
        
-        <TradingMarketPage />
+        <EcoinMarketHub botHref="/ecmBot" />
       </div>
 
-      {/* ================= EFTE DERIVATIVES & LEVERAGE ================= */}
-      <div id="derivatives" className="w-full scroll-mt-28">
-       
-        <DerivativesPage />
-      </div>
 
       {/* ================== EFTE BET MARKETS ================== */}
       <div id="bet-markets" className="w-full scroll-mt-28">
@@ -290,11 +283,6 @@ export default function Home() {
         <EarnPage />
       </div>
 
-      {/* ================= EFTE AI, LABS & GOVERNANCE ================= */}
-      <div id="ai-labs" className="w-full scroll-mt-28">
-       
-        <AILabsPage />
-      </div>
 
       {/* ================= LEARN CAROUSEL ================= */}
       <div id="learn-carousel" className="w-full scroll-mt-28">
@@ -336,16 +324,14 @@ export default function Home() {
 function FloatingDashboardMenu() {
   const [isOpen, setIsOpen] = useState(false);
 
-  const menuItems = [
+const menuItems = [
     { label: "Início (Hero)", target: "hero" },
-    { label: "Financial Suite", target: "financial-suite" },
+    { label: "Financial Suite", target: "eFinancialSuite" },
     { label: "Market Overview", target: "market-overview" },
-    { label: "Trading & Market Hub", target: "trading-market" },
-    { label: "Derivatives & Leverage", target: "derivatives" },
+    { label: "eCoin Market & ECM Bot", target: "EcoinMarketHub" },
     { label: "Bet Markets", target: "bet-markets" },
     { label: "Liderança & Comunidades", target: "leadership" },
     { label: "Earn & Yield", target: "earn-yield" },
-    { label: "AI, Labs & Governance", target: "ai-labs" },
     { label: "Aprenda / Learn Carousel", target: "learn-carousel" },
     { label: "Comece Hoje (CTA)", target: "cta" },
   ];
