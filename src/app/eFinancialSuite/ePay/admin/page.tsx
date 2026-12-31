@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   useAccount,
@@ -35,6 +35,8 @@ import {
 import { EpayTokenControlsPanel } from "@/components/ePayAgentSystem/admin/EpayTokenControlsPanel";
 import { EpayContractIntegrationsPanel } from "@/components/ePayAgentSystem/admin/EpayContractIntegrationsPanel";
 
+const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000" as const;
+
 export default function EpayAgentSystemAdminPage() {
   const { address, isConnected, chain } = useAccount();
   const { disconnect } = useDisconnect();
@@ -42,8 +44,17 @@ export default function EpayAgentSystemAdminPage() {
   const publicClient = usePublicClient({ chainId: bsc.id });
   const queryClient = useQueryClient();
 
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const agentSystemAddress =
-    EPAY_HUB_CONTRACTS.EPayAgentSystem as `0x${string}`;
+    (EPAY_HUB_CONTRACTS.EPayAgentSystem as `0x${string}` | undefined) ??
+    ZERO_ADDRESS;
+
+  const hasValidContract =
+    agentSystemAddress.toLowerCase() !== ZERO_ADDRESS.toLowerCase();
 
   const isCorrectChain = chain?.id === bsc.id;
 
@@ -124,7 +135,7 @@ export default function EpayAgentSystemAdminPage() {
       },
     ],
     query: {
-      enabled: isConnected && isCorrectChain,
+      enabled: mounted && isConnected && isCorrectChain && hasValidContract,
       refetchInterval: 12_000,
     },
   });
@@ -188,10 +199,13 @@ export default function EpayAgentSystemAdminPage() {
   const ecoinEnabled = enabledTuple ? enabledTuple[2] : undefined;
   const bnbEnabled = enabledTuple ? enabledTuple[3] : undefined;
 
+  const rawNonce = reads?.[2]?.status === "success" ? reads[2].result : 0;
   const operationNonce =
-    reads?.[2]?.status === "success" ? Number(reads[2].result) : 0;
+    typeof rawNonce === "bigint" ? Number(rawNonce) : Number(rawNonce || 0);
+
+  const rawFeeBp = reads?.[3]?.status === "success" ? reads[3].result : 1000;
   const feeBp =
-    reads?.[3]?.status === "success" ? Number(reads[3].result) : 1000;
+    typeof rawFeeBp === "bigint" ? Number(rawFeeBp) : Number(rawFeeBp || 1000);
   const feePercent = (feeBp / 100).toFixed(1);
 
   const feeCollector =
@@ -223,15 +237,15 @@ export default function EpayAgentSystemAdminPage() {
           <ArrowLeft className="w-4 h-4" />
           <span>Voltar ao Escritório do Agente</span>
         </Link>
-        <ConnectButton showBalance={false} />
+        {mounted ? <ConnectButton showBalance={false} /> : null}
       </div>
 
       {/* GUARD DE ACESSO ON-CHAIN */}
-      {!isConnected || !isCorrectChain || (!isLoadingReads && !isOwner) ? (
+      {!mounted || !isConnected || !isCorrectChain || (!isLoadingReads && !isOwner) ? (
         <EpayAdminAccessGuard
-          isConnected={isConnected}
-          isCorrectChain={isCorrectChain}
-          isCheckingPermission={isLoadingReads}
+          isConnected={mounted ? isConnected : false}
+          isCorrectChain={mounted ? isCorrectChain : false}
+          isCheckingPermission={!mounted || isLoadingReads}
           isOwner={isOwner}
           address={address}
           contractOwner={onChainOwner}
