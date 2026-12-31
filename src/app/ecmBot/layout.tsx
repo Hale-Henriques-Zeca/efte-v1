@@ -27,7 +27,7 @@ export default function EcmBotLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <div className="min-h-screen bg-[#f4f7fb] text-[#0b1f3b] flex flex-col md:flex-row">
+    <div className="min-h-screen bg-[#f4f7fb] text-[#0b1f3b] flex flex-col md:flex-row pt-16">
       {/* Sidebar Desktop (exibida apenas em md e superiores) */}
       <DesktopSidebar />
 
