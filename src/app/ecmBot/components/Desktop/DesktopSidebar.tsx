@@ -25,7 +25,7 @@ export default function DesktopSidebar() {
         <div className="flex items-center gap-2 mb-8 px-2">
           <span className="w-2.5 h-2.5 rounded-full bg-[#1E9B4B]" />
           <span className="text-xs font-mono text-[#0B5ED7] uppercase tracking-widest font-extrabold">
-            EFTE · ECM Bot
+            ECM Bot · EFTE
           </span>
         </div>
 

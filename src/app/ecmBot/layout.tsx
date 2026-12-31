@@ -7,16 +7,16 @@ import DesktopSidebar from "./components/Desktop/DesktopSidebar";
 
 export const metadata: Metadata = {
   title: {
-    default: "ECM Bot | EdenKingDom Protocol",
-    template: "%s | EdenKingDom ECM Bot",
+    default: "ECM Bot | EdenKingDom",
+    template: "%s | ECM Bot",
   },
   description:
     "Execute operações manuais, semi-manuais e automáticas com ecGas, liquidez direta V2/CL e controle de lucros na BNB Smart Chain.",
   openGraph: {
-    title: "ECM Bot | EdenKingDom Protocol",
+    title: "ECM Bot | EdenKingDom",
     description:
       "Terminal descentralizado de trading automatizado, loja de ecGas e gestão de ativos no ecossistema EdenKingDom Protocol.",
-    siteName: "EdenKingDom Protocol",
+    siteName: "EFTE",
     type: "website",
   },
 };

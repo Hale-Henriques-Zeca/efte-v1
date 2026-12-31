@@ -5,12 +5,13 @@ import { Flame, ShieldCheck, Sparkles, Wallet } from "lucide-react";
 import { formatUnits, parseUnits } from "viem";
 import { useAccount, useBalance, useReadContract } from "wagmi";
 import { useSafeNumberInput } from "../hooks/useSafeNumberInput";
+import { INITIAL_BALANCE_MOCK } from "../lib/mockData";
 
 export type GasPayToken = "USDT" | "EUSD" | "BNB" | "ECOIN";
 
 interface GasHubViewProps {
-  gasRemainingUsd: number;
-  gasCapacityUsd: number;
+  gasRemainingUsd?: number;
+  gasCapacityUsd?: number;
   walletBalancesMock?: Record<GasPayToken, number>;
   tokenAddresses?: Partial<Record<GasPayToken, `0x${string}`>>;
   onBuyGasDirect?: (params: {
@@ -45,13 +46,22 @@ const ERC20_BALANCE_ABI = [
 ] as const;
 
 export default function GasHubView({
-  gasRemainingUsd,
-  gasCapacityUsd,
+  gasRemainingUsd: propRemaining,
+  gasCapacityUsd: propCapacity,
   walletBalancesMock = { USDT: 640, EUSD: 320, BNB: 1.45, ECOIN: 4200 },
   tokenAddresses,
   onBuyGasDirect,
 }: GasHubViewProps) {
   const { address, isConnected } = useAccount();
+
+  const [localGas, setLocalGas] = useState({
+    remaining: propRemaining ?? INITIAL_BALANCE_MOCK.gasRemainingUsd,
+    capacity: propCapacity ?? INITIAL_BALANCE_MOCK.gasCapacityUsd,
+  });
+
+  const gasRemainingUsd = propRemaining ?? localGas.remaining;
+  const gasCapacityUsd = propCapacity ?? localGas.capacity;
+
   const [token, setToken] = useState<GasPayToken>("USDT");
   const [selectedPackageId, setSelectedPackageId] = useState<string>("pro");
   const [txStatus, setTxStatus] = useState<"idle" | "wallet" | "confirming" | "success" | "error">("idle");
@@ -129,6 +139,11 @@ export default function GasHubView({
           parsedAmount,
           capacityAddedUsd: totalReturn130,
         });
+      } else {
+        setLocalGas((prev) => ({
+          remaining: prev.remaining + totalReturn130,
+          capacity: prev.capacity + totalReturn130,
+        }));
       }
 
       setTxStatus("success");
@@ -181,7 +196,7 @@ export default function GasHubView({
               key={pkg.id}
               type="button"
               onClick={() => handleSelectPackage(pkg.id, pkg.amountUsd)}
-              className={`text-left rounded-2xl p-4 border transition bg-white ${
+              className={`text-left rounded-2xl p-4 border transition bg-white cursor-pointer ${
                 active
                   ? "border-[#0B5ED7] ring-2 ring-[#0B5ED7]/20"
                   : "border-[#0B5ED7]/15 hover:border-[#0B5ED7]/40"

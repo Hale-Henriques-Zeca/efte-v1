@@ -1,21 +1,37 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, Fuel, Layers, Wallet } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Calculator,
+  ExternalLink,
+  Fuel,
+  History,
+  Layers,
+  Wallet,
+} from "lucide-react";
 import { formatUnits, parseUnits } from "viem";
 import { useAccount, useBalance, useReadContract } from "wagmi";
+import EpayWalletDashboard from "@/app/eFinancialSuite/ePay/agent/deposit/Components/DepositForm/Components/EpayWalletDashboard";
+import { EpayCalculatorHub } from "@/app/eFinancialSuite/ePay/Components/ePayCalculator";
+import EdenActivityHistoryPanel from "@/components/edenActivityRegistry/EdenActivityHistoryPanel";
 import { useSafeNumberInput } from "../hooks/useSafeNumberInput";
+import { INITIAL_BALANCE_MOCK } from "../lib/mockData";
 
 export type AssetSymbol = "USDT" | "EUSD" | "BNB" | "ECOIN";
+type GlobalPanelMode = "NONE" | "WALLET" | "CALCULATOR" | "HISTORY";
 
 interface AssetsViewProps {
-  capitalBalanceUsd: number;
-  profitBalanceUsd: number;
-  lockedProfitUsd: number;
-  gasRemainingUsd: number;
-  gasCapacityUsd: number;
+  capitalBalanceUsd?: number;
+  profitBalanceUsd?: number;
+  lockedProfitUsd?: number;
+  gasRemainingUsd?: number;
+  gasCapacityUsd?: number;
   tokenAddresses?: Partial<Record<AssetSymbol, `0x${string}`>>;
-  onOpenGasStore: () => void;
+  onOpenGasStore?: () => void;
   onDepositWallet?: (asset: AssetSymbol, amount: string, parsed: bigint) => Promise<void> | void;
   onWithdrawWallet?: (
     source: "CAPITAL" | "PROFIT",
@@ -37,22 +53,42 @@ const ERC20_BALANCE_ABI = [
 ] as const;
 
 export default function AssetsView({
-  capitalBalanceUsd,
-  profitBalanceUsd,
-  lockedProfitUsd,
-  gasRemainingUsd,
-  gasCapacityUsd,
+  capitalBalanceUsd: propCapital,
+  profitBalanceUsd: propProfit,
+  lockedProfitUsd: propLockedProfit,
+  gasRemainingUsd: propGasRemaining,
+  gasCapacityUsd: propGasCapacity,
   tokenAddresses,
   onOpenGasStore,
   onDepositWallet,
   onWithdrawWallet,
   onMoveProfitToCapital,
 }: AssetsViewProps) {
+  const router = useRouter();
   const { address, isConnected } = useAccount();
+
+  const [globalPanel, setGlobalPanel] = useState<GlobalPanelMode>("NONE");
+
+  const [localBalances, setLocalBalances] = useState({
+    capital: propCapital ?? INITIAL_BALANCE_MOCK.capitalBalance,
+    profit: propProfit ?? INITIAL_BALANCE_MOCK.profitBalance,
+    lockedProfit: propLockedProfit ?? INITIAL_BALANCE_MOCK.lockedProfitBalance,
+    gasRemaining: propGasRemaining ?? INITIAL_BALANCE_MOCK.gasRemainingUsd,
+    gasCapacity: propGasCapacity ?? INITIAL_BALANCE_MOCK.gasCapacityUsd,
+  });
+
+  const capitalBalanceUsd = propCapital ?? localBalances.capital;
+  const profitBalanceUsd = propProfit ?? localBalances.profit;
+  const lockedProfitUsd = propLockedProfit ?? localBalances.lockedProfit;
+  const gasRemainingUsd = propGasRemaining ?? localBalances.gasRemaining;
+  const gasCapacityUsd = propGasCapacity ?? localBalances.gasCapacity;
+
   const [actionMode, setActionMode] = useState<"DEPOSIT" | "WITHDRAW">("DEPOSIT");
   const [withdrawSource, setWithdrawSource] = useState<"CAPITAL" | "PROFIT">("PROFIT");
   const [asset, setAsset] = useState<AssetSymbol>("USDT");
-  const [txState, setTxState] = useState<"idle" | "wallet" | "confirming" | "success" | "error">("idle");
+  const [txState, setTxState] = useState<
+    "idle" | "wallet" | "confirming" | "success" | "error"
+  >("idle");
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const amountInput = useSafeNumberInput("100");
@@ -91,6 +127,14 @@ export default function AssetsView({
     return mock[asset];
   }, [isConnected, address, asset, nativeBnb, rawErc20]);
 
+  const handleOpenGas = () => {
+    if (onOpenGasStore) {
+      onOpenGasStore();
+    } else {
+      router.push("/ecmBot/gasHub");
+    }
+  };
+
   const setWalletPercent = (pct: number) => {
     const base =
       actionMode === "DEPOSIT"
@@ -114,11 +158,27 @@ export default function AssetsView({
       const parsed = parseUnits(amountInput.normalizedValue, 18);
       setTxState("confirming");
 
+      const numVal = amountInput.numericValue;
+
       if (actionMode === "DEPOSIT") {
-        await onDepositWallet?.(asset, amountInput.normalizedValue, parsed);
-        setStatusMsg(`Depósito via carteira conectada confirmado (${amountInput.normalizedValue} ${asset}).`);
+        if (onDepositWallet) {
+          await onDepositWallet(asset, amountInput.normalizedValue, parsed);
+        } else {
+          setLocalBalances((prev) => ({ ...prev, capital: prev.capital + numVal }));
+        }
+        setStatusMsg(
+          `Depósito via carteira conectada confirmado (${amountInput.normalizedValue} ${asset}).`
+        );
       } else {
-        await onWithdrawWallet?.(withdrawSource, asset, amountInput.normalizedValue, parsed);
+        if (onWithdrawWallet) {
+          await onWithdrawWallet(withdrawSource, asset, amountInput.normalizedValue, parsed);
+        } else {
+          setLocalBalances((prev) =>
+            withdrawSource === "PROFIT"
+              ? { ...prev, profit: Math.max(0, prev.profit - numVal) }
+              : { ...prev, capital: Math.max(0, prev.capital - numVal) }
+          );
+        }
         setStatusMsg(
           `Saque de ${withdrawSource === "PROFIT" ? "Lucros" : "Capital"} enviado para a carteira conectada.`
         );
@@ -133,10 +193,163 @@ export default function AssetsView({
     }
   };
 
+  const handleMoveAllProfit = async () => {
+    if (profitBalanceUsd <= 0) return;
+    if (onMoveProfitToCapital) {
+      await onMoveProfitToCapital(profitBalanceUsd);
+    } else {
+      setLocalBalances((prev) => ({
+        ...prev,
+        capital: prev.capital + prev.profit,
+        profit: 0,
+      }));
+    }
+    setStatusMsg("Todo o lucro disponível foi movido para Capital.");
+  };
+
+  // Quando o utilizador escolhe ver apenas um dos 3 módulos globais nesta tela
+  if (globalPanel === "WALLET") {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between bg-white rounded-2xl border border-[#0B5ED7]/20 px-4 py-3">
+          <button
+            type="button"
+            onClick={() => setGlobalPanel("NONE")}
+            className="text-xs font-bold text-[#0B5ED7] cursor-pointer"
+          >
+            ← Voltar para Ativos ECM Bot
+          </button>
+          <Link href="/walletAssets" className="text-xs font-bold text-[#1E9B4B] flex items-center gap-1">
+            Abrir /walletAssets <ExternalLink size={13} />
+          </Link>
+        </div>
+        <EpayWalletDashboard />
+      </div>
+    );
+  }
+
+  if (globalPanel === "CALCULATOR") {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between bg-white rounded-2xl border border-[#0B5ED7]/20 px-4 py-3">
+          <button
+            type="button"
+            onClick={() => setGlobalPanel("NONE")}
+            className="text-xs font-bold text-[#0B5ED7] cursor-pointer"
+          >
+            ← Voltar para Ativos ECM Bot
+          </button>
+          <Link href="/calculator" className="text-xs font-bold text-[#1E9B4B] flex items-center gap-1">
+            Abrir /calculator <ExternalLink size={13} />
+          </Link>
+        </div>
+        <EpayCalculatorHub />
+      </div>
+    );
+  }
+
+  if (globalPanel === "HISTORY") {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between bg-white rounded-2xl border border-[#0B5ED7]/20 px-4 py-3">
+          <button
+            type="button"
+            onClick={() => setGlobalPanel("NONE")}
+            className="text-xs font-bold text-[#0B5ED7] cursor-pointer"
+          >
+            ← Voltar para Ativos ECM Bot
+          </button>
+          <Link href="/history" className="text-xs font-bold text-[#1E9B4B] flex items-center gap-1">
+            Abrir /history <ExternalLink size={13} />
+          </Link>
+        </div>
+        <EdenActivityHistoryPanel />
+      </div>
+    );
+  }
+
   const gasPct = gasCapacityUsd > 0 ? Math.min(100, (gasRemainingUsd / gasCapacityUsd) * 100) : 0;
 
   return (
     <div className="space-y-5">
+      {/* Atalhos Globais EdenKingDom (fora do escopo exclusivo ecmBot) */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="bg-white rounded-2xl border border-[#0B5ED7]/20 p-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Wallet size={18} className="text-[#0B5ED7]" />
+            <div>
+              <div className="text-xs font-extrabold text-[#0b1f3b]">Ativos na Carteira</div>
+              <div className="text-[11px] text-[#64748b]">/walletAssets</div>
+            </div>
+          </div>
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              onClick={() => setGlobalPanel("WALLET")}
+              className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-[#0B5ED7]/10 text-[#0B5ED7] cursor-pointer"
+            >
+              Ver aqui
+            </button>
+            <Link
+              href="/walletAssets"
+              className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-[#0B5ED7] text-white"
+            >
+              Abrir
+            </Link>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-[#1E9B4B]/25 p-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Calculator size={18} className="text-[#1E9B4B]" />
+            <div>
+              <div className="text-xs font-extrabold text-[#0b1f3b]">Calculadora</div>
+              <div className="text-[11px] text-[#64748b]">/calculator</div>
+            </div>
+          </div>
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              onClick={() => setGlobalPanel("CALCULATOR")}
+              className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-[#1E9B4B]/10 text-[#1E9B4B] cursor-pointer"
+            >
+              Ver aqui
+            </button>
+            <Link
+              href="/calculator"
+              className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-[#1E9B4B] text-white"
+            >
+              Abrir
+            </Link>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-[#D4AF37]/50 p-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <History size={18} className="text-[#0b1f3b]" />
+            <div>
+              <div className="text-xs font-extrabold text-[#0b1f3b]">Histórico Global</div>
+              <div className="text-[11px] text-[#64748b]">/history</div>
+            </div>
+          </div>
+          <div className="flex gap-1.5">
+            <button
+              type="button"
+              onClick={() => setGlobalPanel("HISTORY")}
+              className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-[#D4AF37]/20 text-[#0b1f3b] cursor-pointer"
+            >
+              Ver aqui
+            </button>
+            <Link
+              href="/history"
+              className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-[#0b1f3b] text-[#D4AF37]"
+            >
+              Abrir
+            </Link>
+          </div>
+        </div>
+      </div>
+
       {/* Resumo de Ativos & Gas */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white rounded-2xl border border-[#0B5ED7]/20 p-5 space-y-2">
@@ -179,7 +392,7 @@ export default function AssetsView({
           </div>
           <button
             type="button"
-            onClick={onOpenGasStore}
+            onClick={handleOpenGas}
             className="w-full py-2 rounded-xl text-xs font-bold bg-[#D4AF37] text-[#0b1f3b] hover:brightness-110 transition cursor-pointer"
           >
             Expandir ecGas na Loja
@@ -195,9 +408,7 @@ export default function AssetsView({
               type="button"
               onClick={() => setActionMode("DEPOSIT")}
               className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
-                actionMode === "DEPOSIT"
-                  ? "bg-[#0B5ED7] text-white"
-                  : "text-[#0b1f3b]"
+                actionMode === "DEPOSIT" ? "bg-[#0B5ED7] text-white" : "text-[#0b1f3b]"
               }`}
             >
               <ArrowDownLeft size={14} />
@@ -207,9 +418,7 @@ export default function AssetsView({
               type="button"
               onClick={() => setActionMode("WITHDRAW")}
               className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
-                actionMode === "WITHDRAW"
-                  ? "bg-[#1E9B4B] text-white"
-                  : "text-[#0b1f3b]"
+                actionMode === "WITHDRAW" ? "bg-[#1E9B4B] text-white" : "text-[#0b1f3b]"
               }`}
             >
               <ArrowUpRight size={14} />
@@ -324,10 +533,10 @@ export default function AssetsView({
                   : `Sacar ${withdrawSource === "PROFIT" ? "Lucros" : "Capital"} para Carteira`}
           </button>
 
-          {onMoveProfitToCapital && profitBalanceUsd > 0 && (
+          {profitBalanceUsd > 0 && (
             <button
               type="button"
-              onClick={() => onMoveProfitToCapital(profitBalanceUsd)}
+              onClick={handleMoveAllProfit}
               className="px-5 py-3 rounded-xl text-xs font-bold border border-[#D4AF37] text-[#0b1f3b] bg-[#D4AF37]/15 hover:bg-[#D4AF37]/25 cursor-pointer"
             >
               Mover Todo Lucro → Capital

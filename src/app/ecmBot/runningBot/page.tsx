@@ -1,26 +1,73 @@
 "use client";
 
 import React, { useState } from "react";
+import { INITIAL_RUNNING_BOTS } from "../lib/mockData";
 import { RunningBotMock } from "../types/ecmBot";
 
 interface RunningBotViewProps {
-  bots: RunningBotMock[];
-  onTakeProfit: (botId: string) => void;
-  onStopBot: (botId: string) => void;
+  bots?: RunningBotMock[];
+  onTakeProfit?: (botId: string) => void;
+  onStopBot?: (botId: string) => void;
 }
 
 export default function RunningBotView({
-  bots,
+  bots: propBots,
   onTakeProfit,
   onStopBot,
 }: RunningBotViewProps) {
+  const [localBots, setLocalBots] = useState<RunningBotMock[]>(INITIAL_RUNNING_BOTS);
+  const bots = propBots ?? localBots;
+
   const [subTab, setSubTab] = useState<"RUNNING" | "STOPPED" | "LOGS">("RUNNING");
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   const runningBots = bots.filter((b) => b.status === "RUNNING");
   const stoppedBots = bots.filter((b) => b.status === "STOPPED");
 
+  const handleTakeProfit = (botId: string) => {
+    const target = bots.find((b) => b.id === botId);
+    if (onTakeProfit) {
+      onTakeProfit(botId);
+    } else {
+      setLocalBots((prev) =>
+        prev.map((b) =>
+          b.id === botId
+            ? {
+                ...b,
+                realizedProfit: b.realizedProfit + b.unrealizedPnL,
+                unrealizedPnL: 0,
+              }
+            : b
+        )
+      );
+    }
+    if (target) {
+      setStatusMsg(`Take Profit realizado em ${target.pair} (+$${target.unrealizedPnL.toFixed(2)}).`);
+    }
+  };
+
+  const handleStopBot = (botId: string) => {
+    const target = bots.find((b) => b.id === botId);
+    if (onStopBot) {
+      onStopBot(botId);
+    } else {
+      setLocalBots((prev) =>
+        prev.map((b) => (b.id === botId ? { ...b, status: "STOPPED" } : b))
+      );
+    }
+    if (target) {
+      setStatusMsg(`Bot ${target.pair} parado/fechado.`);
+    }
+  };
+
   return (
     <div className="space-y-4">
+      {statusMsg && (
+        <div className="rounded-xl bg-[#1E9B4B]/10 border border-[#1E9B4B]/30 px-4 py-2.5 text-xs font-semibold text-[#1E9B4B]">
+          {statusMsg}
+        </div>
+      )}
+
       <div className="flex gap-2 border-b border-[#0B5ED7]/15 pb-3">
         {(
           [
@@ -31,8 +78,9 @@ export default function RunningBotView({
         ).map((t) => (
           <button
             key={t.id}
+            type="button"
             onClick={() => setSubTab(t.id)}
-            className={`px-4 py-1.5 rounded-full text-xs font-bold ${
+            className={`px-4 py-1.5 rounded-full text-xs font-bold cursor-pointer ${
               subTab === t.id ? "bg-[#0B5ED7] text-white" : "bg-white text-[#64748b]"
             }`}
           >
@@ -63,7 +111,7 @@ export default function RunningBotView({
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="font-bold text-sm">{bot.pair}</span>
+                  <span className="font-bold text-sm text-[#0b1f3b]">{bot.pair}</span>
                   <span className="ml-2 text-[11px] px-2 py-0.5 rounded-full bg-[#0B5ED7]/10 text-[#0B5ED7] font-semibold">
                     {bot.mode}
                   </span>
@@ -109,14 +157,16 @@ export default function RunningBotView({
                 {bot.status === "RUNNING" && (
                   <div className="flex gap-2">
                     <button
-                      onClick={() => onTakeProfit(bot.id)}
-                      className="px-4 py-2 rounded-xl text-xs font-bold bg-[#1E9B4B] text-white"
+                      type="button"
+                      onClick={() => handleTakeProfit(bot.id)}
+                      className="px-4 py-2 rounded-xl text-xs font-bold bg-[#1E9B4B] text-white cursor-pointer"
                     >
                       Take Profit → Saldos
                     </button>
                     <button
-                      onClick={() => onStopBot(bot.id)}
-                      className="px-4 py-2 rounded-xl text-xs font-bold border border-red-500 text-red-600"
+                      type="button"
+                      onClick={() => handleStopBot(bot.id)}
+                      className="px-4 py-2 rounded-xl text-xs font-bold border border-red-500 text-red-600 cursor-pointer"
                     >
                       Parar / Fechar
                     </button>
